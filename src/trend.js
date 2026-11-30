@@ -1,99 +1,159 @@
+function axisAmount(value) {
+  if (Math.abs(value) < 1000) return value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  return (value / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + 'k';
+}
+
 export function trendMarkup({
   key,
-  seriesKey,
   title,
   period,
-  amount,
-  formatted,
   width,
-  height,
-  chart,
-  points,
+  series,
+  rows,
   selected,
-  bottom,
   picker,
-  footer,
+  format,
+  historyEnd = rows.length - 1,
+  todayIndex = -1,
+  footer = '',
 }) {
-  const current = points[selected];
   const id = 'trend-' + key;
-  const position = (point) =>
-    `--trend-x:${(point.x / width) * 100}%;--trend-y:${(point.y / height) * 100}%;`;
-  return `<section class='sec trend' data-trend='${key}' data-series='${seriesKey}' aria-labelledby='${id}-title'>
+  const top = 12;
+  const bottom = 151;
+  const height = bottom + 26;
+  const left = 43;
+  const right = width - 22;
+  const last = rows.length - 1;
+  const x = (i) => left + (i / last) * (right - left);
+  const values = rows.flatMap((row) => row.values);
+  const low = Math.min(0, ...values);
+  const high = Math.max(0, ...values);
+  const y = (value) => bottom - ((value - low) / (high - low || 1)) * (bottom - top);
+  const projectionX = historyEnd < 0 ? 0 : historyEnd >= last ? width : x(historyEnd);
+  const current = rows[selected];
+  const note = current.note || '';
+  const hasNotes = rows.some((row) => row.note);
+  const signature =
+    rows.map((row) => row.id + ':' + row.values.join(',')).join(';') + '/' + historyEnd;
+  const path = (index) =>
+    rows.map((row, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(row.values[index])).join(' ');
+  const grid = (high === low ? [0] : low < 0 ? [low, 0, high] : [0, high / 2, high])
+    .filter((value, i, all) => all.indexOf(value) === i)
+    .map(
+      (value) =>
+        `<path class='trend-grid${value === 0 ? ' trend-zero' : ''}' d='M${left} ${y(value)}H${right}'/><text class='tx' x='${left - 6}' y='${y(value) + 4}' text-anchor='end'>${axisAmount(value)}</text>`,
+    )
+    .join('');
+  const tickStep = Math.ceil(last / (width < 440 ? 4 : 7));
+  const ticks = rows
+    .map((row, i) => {
+      if (i < last && (i % tickStep || ((last - i) * (right - left)) / last < 33)) return '';
+      return `<text class='tx' x='${x(i)}' y='${bottom + 19}' text-anchor='middle'>${row.label}</text>`;
+    })
+    .join('');
+  const reads = series
+    .map(
+      (
+        { label, tone },
+        i,
+      ) => `<button type='button' class='trend-read' data-trend-read='${i}' data-tone='${tone}' aria-pressed='false'>
+    <span class='trend-read-label'>${label}</span>
+    <strong>${format(current.values[i])}</strong>
+  </button>`,
+    )
+    .join('');
+  const traces = series
+    .map(({ tone, projected }, i) => {
+      const d = path(i);
+      return `<g class='trend-trace' data-trend-series='${i}' data-tone='${tone}'>
+      <path d='${d}' ${projected ? `clip-path='url(#${id}-history)'` : ''} />
+      ${projected && historyEnd < last ? `<path class='trend-future' d='${d}' clip-path='url(#${id}-future)'/>` : ''}
+    </g>`;
+    })
+    .join('');
+  const markers = series
+    .map(
+      ({ tone }, i) =>
+        `<circle class='trend-marker' data-trend-series='${i}' data-tone='${tone}' cx='${x(selected)}' cy='${y(current.values[i])}' r='4'/>`,
+    )
+    .join('');
+  const options = rows
+    .map(
+      (row, i) =>
+        `<option value='${row.id}' data-x='${x(i)}' data-y='${row.values.map(y).join(',')}' data-values='${row.values.map(format).join('|')}' data-note='${row.note || ''}' ${i === selected ? 'selected' : ''}>${row.caption || row.label}</option>`,
+    )
+    .join('');
+  const summary = series.map(({ label }, i) => label + ' ' + format(current.values[i])).join(' · ');
+  return `<section class='sec trend' data-trend='${key}' data-series='${signature}' aria-labelledby='${id}-title'>
     <header class='trend-head'>
       <div><h3 id='${id}-title'>${title}</h3><p class='trend-period'>${period}</p></div>
-      <label class='trend-picker'>${picker}
-        <select aria-describedby='${id}-details'>
-          ${points.map((point, index) => `<option value='${point.id}' data-x='${point.x}' data-y='${point.y}' data-amount='${point.amount}' data-detail='${point.detail || ''}' ${index === selected ? 'selected' : ''}>${point.label}</option>`).join('')}
-        </select>
-      </label>
+      <label class='trend-picker'>${picker} <select aria-describedby='${id}-details'>${options}</select></label>
     </header>
-    <strong class='trend-total' data-amount='${amount}'>${formatted}</strong>
-    <div class='trend-plot' style='${position(current)}' aria-hidden='true'>
+    <div class='trend-reads' role='group' aria-label='Destacar série do gráfico'>${reads}</div>
+    <div class='trend-plot' aria-hidden='true'>
+      <div class='trend-sample'><span class='trend-date'>${current.caption || current.label}</span>${hasNotes ? `<span class='trend-note'>${note}</span>` : ''}</div>
       <svg class='chart' viewBox='0 0 ${width} ${height}'>
         <defs>
-          <linearGradient id='${id}-shade' x2='0' y2='1'>
-            <stop offset='0' stop-color='var(--trend-line)' stop-opacity='.33'/>
-            <stop offset='1' stop-color='var(--trend-line)' stop-opacity='0'/>
-          </linearGradient>
           <clipPath id='${id}-reveal'><rect class='trend-reveal' width='${width}' height='${height}'/></clipPath>
+          <clipPath id='${id}-history'><rect width='${projectionX}' height='${height}'/></clipPath>
+          <clipPath id='${id}-future'><rect x='${projectionX}' width='${width - projectionX}' height='${height}'/></clipPath>
         </defs>
-        ${chart(id)}
-        <path class='trend-cursor' d='M${current.x} ${current.y}V${bottom}' data-bottom='${bottom}'/>
-        <circle class='trend-marker' cx='${current.x}' cy='${current.y}' r='4'/>
+        ${grid}
+        ${todayIndex >= 0 ? `<path class='trend-today' d='M${x(todayIndex)} ${top}V${bottom}'/>` : ''}
+        <path class='trend-cursor' d='M${x(selected)} ${top}V${bottom}' data-top='${top}' data-bottom='${bottom}'/>
+        <g clip-path='url(#${id}-reveal)'>${traces}</g>
+        ${markers}${ticks}
       </svg>
-      <div class='trend-tooltip'>
-        <small class='trend-date'>${current.label}</small>
-        <b>${current.amount}</b><small class='trend-breakdown'>${current.detail || ''}</small>
-      </div>
     </div>
-    <span class='trend-reader' id='${id}-details' aria-live='polite'>${current.label} · ${current.amount}${current.detail ? ' · ' + current.detail : ''}</span>
+    <span class='trend-reader' id='${id}-details'>${current.caption || current.label} · ${summary}${note ? ' · ' + note : ''}</span>
+    ${historyEnd < last && series.some(({ projected }) => projected) ? `<p class='trend-projection'>Tracejado: valores previstos</p>` : ''}
     ${footer}
   </section>`;
 }
 
-function animateAmount(element, format) {
-  const amount = Number(element.dataset.amount);
-  if (!amount) return;
-  const start = performance.now();
-  function frame(now) {
-    if (!element.isConnected) return;
-    const progress = Math.min(1, (now - start) / 550);
-    element.textContent = format(amount * (1 - (1 - progress) ** 3));
-    if (progress < 1) requestAnimationFrame(frame);
-  }
-  element.textContent = format(0);
-  requestAnimationFrame(frame);
-}
-
-export function mountTrends(root, previous, format, onPick) {
+export function mountTrends(root, previous, onPick) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (const trend of root.querySelectorAll('[data-trend]')) {
     const { trend: key, series } = trend.dataset;
     const plot = trend.querySelector('.trend-plot');
     const svg = plot.querySelector('svg');
-    const marker = svg.querySelector('.trend-marker');
+    const markers = svg.querySelectorAll('.trend-marker');
     const cursor = svg.querySelector('.trend-cursor');
-    const tooltipDate = plot.querySelector('.trend-date');
-    const tooltipAmount = plot.querySelector('.trend-tooltip b');
-    const tooltipDetail = plot.querySelector('.trend-breakdown');
+    const sampleDate = plot.querySelector('.trend-date');
+    const sampleNote = plot.querySelector('.trend-note');
+    const reads = Array.from(trend.querySelectorAll('[data-trend-read]'));
+    const activeSeries = trend.querySelectorAll('[data-trend-series]');
     const picker = trend.querySelector('select');
     const options = Array.from(picker.options);
-    const { width, height } = svg.viewBox.baseVal;
+    const { width } = svg.viewBox.baseVal;
+    const { top, bottom } = cursor.dataset;
     let active = picker.selectedIndex;
 
     function paint(index) {
       if (active === index) return;
       active = index;
       const option = options[index];
-      const { x, y, amount, detail } = option.dataset;
-      marker.setAttribute('cx', x);
-      marker.setAttribute('cy', y);
-      cursor.setAttribute('d', `M${x} ${y}V${cursor.dataset.bottom}`);
-      plot.style.setProperty('--trend-x', (Number(x) / width) * 100 + '%');
-      plot.style.setProperty('--trend-y', (Number(y) / height) * 100 + '%');
-      tooltipDate.textContent = option.textContent;
-      tooltipAmount.textContent = amount;
-      tooltipDetail.textContent = detail;
+      const { x, y, values, note } = option.dataset;
+      const coords = y.split(',');
+      const amounts = values.split('|');
+      for (const [i, marker] of markers.entries()) {
+        marker.setAttribute('cx', x);
+        marker.setAttribute('cy', coords[i]);
+        reads[i].querySelector('strong').textContent = amounts[i];
+      }
+      cursor.setAttribute('d', `M${x} ${top}V${bottom}`);
+      sampleDate.textContent = option.textContent;
+      if (sampleNote) sampleNote.textContent = note;
+    }
+
+    function highlight(index) {
+      trend.dataset.focus = index;
+      for (const button of reads) {
+        button.setAttribute('aria-pressed', button.dataset.trendRead === index);
+      }
+      for (const trace of activeSeries) {
+        trace.classList.toggle('is-muted', index !== '' && trace.dataset.trendSeries !== index);
+      }
     }
 
     function nearest(event) {
@@ -103,15 +163,15 @@ export function mountTrends(root, previous, format, onPick) {
       const lastX = Number(options[last].dataset.x);
       const x = ((event.clientX - bounds.left) / bounds.width) * width;
       const index = Math.round(((x - firstX) / (lastX - firstX)) * last);
-      return last ? Math.min(last, Math.max(0, index)) : 0;
+      return Math.min(last, Math.max(0, index));
     }
 
     const preview = (event) => paint(nearest(event));
-    plot.addEventListener('pointermove', preview);
-    plot.addEventListener('pointerdown', preview);
-    plot.addEventListener('pointerleave', () => paint(picker.selectedIndex));
-    plot.addEventListener('pointercancel', () => paint(picker.selectedIndex));
-    plot.addEventListener('click', (event) => {
+    svg.addEventListener('pointermove', preview);
+    svg.addEventListener('pointerdown', preview);
+    svg.addEventListener('pointerleave', () => paint(picker.selectedIndex));
+    svg.addEventListener('pointercancel', () => paint(picker.selectedIndex));
+    svg.addEventListener('click', (event) => {
       const index = nearest(event);
       if (index !== picker.selectedIndex) onPick(key, options[index].value);
     });
@@ -119,10 +179,15 @@ export function mountTrends(root, previous, format, onPick) {
       onPick(key, picker.value);
       root.querySelector(`[data-trend='${key}'] select`)?.focus({ preventScroll: true });
     });
-
-    if (!reduced && previous.get(key) !== series) {
-      trend.classList.add('trend-draw');
-      animateAmount(trend.querySelector('.trend-total'), format);
+    for (const button of reads) {
+      button.addEventListener('click', () => {
+        const index = button.dataset.trendRead;
+        highlight(trend.dataset.focus === index ? '' : index);
+      });
     }
+
+    const before = previous.get(key);
+    highlight(before?.focus || '');
+    if (!reduced && before?.series !== series) trend.classList.add('trend-draw');
   }
 }

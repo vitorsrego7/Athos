@@ -56,9 +56,9 @@
 }
 
 .wallet-card {
-  --glow: #7962bd;
-  --surface: #29253e;
-  --base: #151321;
+  --glow: #254d8d;
+  --surface: #172c50;
+  --base: #0a142a;
   position: absolute;
   inset: 0 0 auto;
   z-index: calc(var(--position) + 1);
@@ -94,15 +94,15 @@
 }
 
 .wallet-card:nth-child(3n + 2) {
-  --glow: #237c80;
-  --surface: #114d69;
-  --base: #09233a;
+  --glow: #286479;
+  --surface: #14384d;
+  --base: #0a1b2c;
 }
 
 .wallet-card:nth-child(3n) {
-  --glow: #b47139;
-  --surface: #773b25;
-  --base: #3b1d1a;
+  --glow: #423b80;
+  --surface: #28284e;
+  --base: #111427;
 }
 
 .wallet-card::before,

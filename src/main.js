@@ -597,60 +597,6 @@ function gan(L) {
     .join('');
   return `<div class='sec'><h3>Linha do tempo <span class='mut'>(da criação até o prazo · 5 semanas)</span></h3><div class='gh'><div></div><div class='gb'>${tk}</div></div>${rows || none('Nenhuma atividade com prazo neste período.')}</div>`;
 }
-function mono(p) {
-  const n = p.length;
-  if (n < 2) return '';
-  const dx = [],
-    dy = [],
-    m = [],
-    t = [];
-  for (let i = 0; i < n - 1; i++) {
-    dx[i] = p[i + 1][0] - p[i][0];
-    dy[i] = p[i + 1][1] - p[i][1];
-    m[i] = dy[i] / dx[i];
-  }
-  t[0] = m[0];
-  t[n - 1] = m[n - 2];
-  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
-  for (let i = 0; i < n - 1; i++) {
-    if (m[i] === 0) {
-      t[i] = 0;
-      t[i + 1] = 0;
-    } else {
-      const a = t[i] / m[i],
-        b = t[i + 1] / m[i],
-        s = a * a + b * b;
-      if (s > 9) {
-        const k = 3 / Math.sqrt(s);
-        t[i] = k * a * m[i];
-        t[i + 1] = k * b * m[i];
-      }
-    }
-  }
-  let d = 'M' + p[0][0] + ' ' + p[0][1];
-  for (let i = 0; i < n - 1; i++) {
-    const h = dx[i] / 3;
-    d +=
-      ' C' +
-      (p[i][0] + h) +
-      ' ' +
-      (p[i][1] + t[i] * h) +
-      ' ' +
-      (p[i + 1][0] - h) +
-      ' ' +
-      (p[i + 1][1] - t[i + 1] * h) +
-      ' ' +
-      p[i + 1][0] +
-      ' ' +
-      p[i + 1][1];
-  }
-  return d;
-}
-const sh2 = (v) =>
-  (v < 0 ? '−' : '') +
-  (Math.abs(v) >= 1000
-    ? (Math.abs(v) / 1000).toFixed(1).replace('.', ',') + 'k'
-    : String(Math.round(Math.abs(v))));
 function trendWidth(withWallet = false) {
   const desktop = innerWidth > 760;
   const content = Math.min(1360, innerWidth - (desktop ? 232 : 0)) - (desktop ? 56 : 24);
@@ -705,86 +651,44 @@ function saldo(mk) {
     real = eD - sD,
     col = (v) => (v >= 0 ? 'var(--grn)' : 'var(--red)'),
     late = tIn >= 0 ? S.contas.filter((c) => !c.paga && c.vencimento < t).length : 0;
-  const cum = [];
-  let s = 0;
-  for (let i = 0; i < N; i++) {
-    let a = 0,
-      b = 0;
-    ev.forEach((e) => {
-      if (e.i === i) {
-        if (e.v > 0) a += e.v;
-        else b -= e.v;
-      }
-    });
-    s += a - b;
-    cum.push(s);
-  }
-  const si = S.sd && days.includes(S.sd) ? days.indexOf(S.sd) : ti,
-    cw = trendWidth(S.cartoes.length > 0),
-    Hh = 186,
-    tp = 22,
-    Lp = 43,
-    Rp = 22,
-    mxv = Math.max(0, ...cum),
-    mnv = Math.min(0, ...cum),
-    rg = mxv - mnv || 1,
-    X = (i) => Lp + (i / (N - 1)) * (cw - Lp - Rp),
-    Y = (v) => tp + ((mxv - v + (mxv === mnv ? rg : 0)) / rg) * Hh,
-    y0 = Y(0),
-    pts = cum.map((v, i) => [X(i), Y(v)]),
-    line = mono(pts),
-    historyX = ti === N - 1 ? cw : ti === 0 ? 0 : X(ti),
-    area = line + ' L' + X(N - 1) + ' ' + y0 + ' L' + X(0) + ' ' + y0 + ' Z',
-    labels = (cw < 440 ? [0, 10, 20] : [0, 5, 10, 15, 20, 25])
-      .filter((i) => i < N - 3)
-      .concat(N - 1)
-      .map((i) => `<text class='tx' x='${X(i)}' y='${tp + Hh + 19}' text-anchor='middle'>${fd(days[i]).slice(0, 5)}</text>`)
-      .join(''),
-    grid = (mxv === mnv ? [0] : [0, 1, 2, 3])
-      .map((j) => {
-        const v = mnv + (rg * j) / 3,
-          yy = Y(v);
-        return `<path class='trend-grid' d='M${Lp} ${yy}H${cw - Rp}'/><text class='tx' x='${Lp - 7}' y='${yy + 4}' text-anchor='end'>${sh2(v)}</text>`;
-      })
-      .join(''),
-    mxb = Math.max(1, ent, sai),
-    per =
-      dv > 1
-        ? fd(days[0]).slice(0, 5) + ' a ' + fd(days[N - 1]).slice(0, 5)
-        : new Date(y, mo - 1, 1).toLocaleDateString('pt-BR', { month: 'long' });
+  let entries = 0;
+  let exits = 0;
+  const rows = days.map((id, i) => {
+    for (const event of ev) {
+      if (event.i !== i) continue;
+      if (event.k === 'e') entries += event.v;
+      else exits -= event.v;
+    }
+    const label = fd(id).slice(0, 5);
+    return {
+      id,
+      label,
+      caption: i === tIn ? label + ' · Hoje' : label,
+      values: [entries, exits, entries - exits],
+    };
+  });
+  const selected = S.sd && days.includes(S.sd) ? days.indexOf(S.sd) : ti;
+  const period = dv > 1
+    ? fd(days[0]).slice(0, 5) + ' a ' + fd(days[N - 1]).slice(0, 5)
+    : new Date(y, mo - 1, 1).toLocaleDateString('pt-BR', { month: 'long' });
+  const maxFlow = Math.max(1, ent, sai);
   const chart = trendMarkup({
     key: 'sd',
-    seriesKey: mk + ':' + cum.join(','),
     title: 'Saldo previsto',
-    period: per,
-    amount: prev,
-    formatted: brl(prev),
-    width: cw,
-    height: tp + Hh + 28,
-    bottom: tp + Hh,
-    selected: si,
+    period,
+    width: trendWidth(S.cartoes.length > 0),
     picker: 'Dia',
-    points: pts.map(([x, y], i) => ({
-      id: days[i],
-      label: fd(days[i]).slice(0, 5) + (i === tIn ? ' · Hoje' : ''),
-      amount: brl(cum[i]),
-      x,
-      y,
-    })),
-    chart: (id) => `${grid}
-      <path class='trend-zero' d='M${Lp} ${y0}H${cw - Rp}'/>
-      ${tIn >= 0 ? `<path class='trend-today' d='M${X(ti)} ${tp}V${tp + Hh}'/>` : ''}
-      <defs>
-        <clipPath id='${id}-history'><rect width='${historyX}' height='${tp + Hh + 28}'/></clipPath>
-        <clipPath id='${id}-future'><rect x='${historyX}' width='${cw - historyX}' height='${tp + Hh + 28}'/></clipPath>
-      </defs>
-      <g clip-path='url(#${id}-reveal)'>
-        <path d='${area}' fill='url(#${id}-shade)'/>
-        <path class='trend-line' d='${line}' clip-path='url(#${id}-history)'/>
-        <path class='trend-line trend-future' d='${line}' clip-path='url(#${id}-future)'/>
-      </g>${labels}`,
-    footer: `<div class='lg trend-legend'><span>Saldo acumulado</span><span class='trend-key-future'>Projeção após hoje</span></div>
-      <div class='trend-flow'><div class='fb'><span>Entradas previstas</span><div class='tr'><i style='width:${(ent / mxb) * 100}%;background:var(--grn)'></i></div><b>${brl(ent)}</b></div><div class='fb'><span>Saídas previstas</span><div class='tr'><i style='width:${(sai / mxb) * 100}%;background:var(--red)'></i></div><b>${brl(sai)}</b></div></div>`,
+    series: [
+      { label: 'Entradas', tone: 'green', projected: true },
+      { label: 'Saídas', tone: 'red', projected: true },
+      { label: 'Saldo', tone: 'blue', projected: true },
+    ],
+    rows,
+    selected,
+    format: brl,
+    todayIndex: tIn,
+    historyEnd: tIn < 0 && t < days[0] ? -1 : ti,
+    footer: `<div class='trend-flow'><div class='fb'><span>Entradas previstas</span><div class='tr'><i style='width:${(ent / maxFlow) * 100}%;background:var(--grn)'></i></div><b>${brl(ent)}</b></div><div class='fb'><span>Saídas previstas</span><div class='tr'><i style='width:${(sai / maxFlow) * 100}%;background:var(--red)'></i></div><b>${brl(sai)}</b></div></div>`,
   });
   const cards = `<div class='cards'>${card('A receber', brl(eP), 'var(--grn)', 'down', '', 'Já recebido ' + brl(eD))}${card('A pagar (previsto)', brl(sP), 'var(--amb)', 'receipt', '', 'Já pago ' + brl(sD) + (late ? ' · inclui ' + late + ' atrasada' + (late > 1 ? 's' : '') : ''))}${card('Saldo previsto', brl(prev), col(prev), 'wallet', prev < 0 ? 'hot' : '', prev >= 0 ? 'Vai sobrar no fim do período' : 'Vai faltar no fim do período')}${card('Saldo realizado', brl(real), col(real), 'clock', '', 'Recebido − pago')}</div>`;
   return { cards, chart };
@@ -866,18 +770,11 @@ function dash() {
     }
   }
   const N = B.length,
-    sel = m ? S.dm || cur0 : B.includes(S.bk) ? S.bk : B[N - 1];
-  const sw = innerWidth <= 760,
-    cw = Math.max(
-      280,
-      Math.round(Math.min(1040, sw ? innerWidth : innerWidth - 232) - (sw ? 28 : 44) - 30),
-    ),
-    H = 165,
-    BS = 195,
-    bw = cw / N,
-    sh = (v) => (v >= 1000 ? (v / 1000).toFixed(1).replace('.', ',') + 'k' : String(Math.round(v)));
+    sel = m ? S.dm || cur0 : B.includes(S.bk) ? S.bk : B[N - 1],
+    selectedPeriod = Math.max(0, B.indexOf(sel)),
+    lastActualPeriod = m ? B.filter((k) => k <= cur0).length - 1 : N - 1;
   const PAL = dk()
-    ? ['#0798F2', '#a78bfa', '#fbbf24', '#34d399', '#ff6b7a', '#2dd4bf', '#f472b6', '#94a3b8']
+    ? ['#4476c8', '#8a77c5', '#d5a548', '#58ac91', '#cc6f7f', '#3f9ca4', '#c074a4', '#8797b7']
     : ['#0569AB', '#6740d1', '#b7791f', '#0c7a54', '#c4263a', '#0f766e', '#be185d', '#475569'];
   const msel = m
       ? `<select data-c='dm' title='Ver outro mês'>${Array.from({ length: 37 }, (_, i) =>
@@ -937,21 +834,32 @@ function dash() {
       aE = tot(ex, () => true),
       res = sGR - sET,
       acc = aG - aE,
-      col = (v) => (v >= 0 ? 'var(--grn)' : 'var(--red)'),
-      sg = (v) => (v >= 0 ? '+' : '−') + sh(Math.abs(v)),
-      mxm = Math.max(1, ...B.map((k) => Math.max(gR[k] + gP[k], eT[k])));
-    const bars = B.map((k, i) => {
-        const hR = (gR[k] / mxm) * H,
-          hP = (gP[k] / mxm) * H,
-          hE = (eT[k] / mxm) * H,
-          x0 = i * bw + bw / 2,
-          wd = Math.min(26, bw * 0.34),
-          s = k === sel,
-          fu = k > cur0,
-          r = gR[k] - eT[k];
-        return `<g class='bg ${s ? 'sel' : ''} ${fu ? 'ft' : ''}' data-a='bk' data-id='${k}'><rect x='${i * bw}' y='0' width='${bw}' height='244' fill='transparent'/><rect x='${x0 - wd - 1.5}' y='${BS - hR - hP}' width='${wd}' height='${hP}' rx='3' fill='var(--grn)' fill-opacity='.4'/><rect x='${x0 - wd - 1.5}' y='${BS - hR}' width='${wd}' height='${hR}' rx='3' fill='var(--grn)'/><rect x='${x0 + 1.5}' y='${BS - hE}' width='${wd}' height='${hE}' rx='3' fill='var(--red)'/><text class='tx ${s ? 'b' : ''}' x='${x0}' y='214' text-anchor='middle'>${lab(k)}</text><text class='tx b' x='${x0}' y='232' text-anchor='middle' style='fill:${col(r)}'>${gR[k] || eT[k] ? sg(r) : ''}</text><title>${lab(k)}: ganhos ${brl(gR[k])}${gP[k] ? ' (+ a receber ' + brl(gP[k]) + ')' : ''} · gastos ${brl(eT[k])} · resultado ${brl(r)}</title></g>`;
-      }).join(''),
-      dg = {};
+      col = (v) => (v >= 0 ? 'var(--grn)' : 'var(--red)');
+    const motoTrend = trendMarkup({
+      key: 'moto',
+      title: 'Ganhos × gastos por mês',
+      period: lab(B[0]) + ' a ' + lab(B[N - 1]),
+      width: trendWidth(),
+      picker: 'Mês',
+      series: [
+        { label: 'Ganhos recebidos', tone: 'green' },
+        { label: 'Gastos', tone: 'red', projected: true },
+        { label: 'Resultado', tone: 'blue', projected: true },
+      ],
+      rows: B.map((k) => ({
+        id: k,
+        label: lab(k),
+        caption: lab(k) + (k > cur0 ? ' · Previsto' : ''),
+        values: [gR[k], eT[k], gR[k] - eT[k]],
+        note: gP[k]
+          ? 'A receber ' + brl(gP[k]) + ' · Resultado se receber ' + brl(gR[k] + gP[k] - eT[k])
+          : '',
+      })),
+      selected: selectedPeriod,
+      format: brl,
+      historyEnd: lastActualPeriod,
+    });
+    const dg = {};
     sEx.forEach((x) => {
       const n = String(x.n || 'Outros').trim() || 'Outros';
       dg[n] = (dg[n] || 0) + x.v;
@@ -974,7 +882,8 @@ function dash() {
         `<div class='row'><div class='t'>${esc(x.n)}<small>${fd(x.d)}${x.p ? '' : ' · a pagar'}</small></div><b style='color:var(--red)'>${brl(x.v)}</b></div>`;
     return (
       head('Resultado da Moto', 'Ganhos (99 e Uber) × gastos da categoria Moto', tabs + msel) +
-      `<div class='cards'>${card('Ganhos · ' + lab(sel), brl(sGR), 'var(--grn)', 'down', '', 'A receber ' + brl(sGP))}${card('Gastos da moto', brl(sET), 'var(--red)', 'receipt', '', 'A pagar ' + brl(sEQ))}${card('Resultado', brl(res), col(res), 'wallet', res < 0 ? 'hot' : '', 'Com o que falta receber: ' + brl(sGR + sGP - sET))}${card('Acumulado', brl(acc), col(acc), 'bar', '', 'Ganhos ' + brl(aG) + ' · Gastos ' + brl(aE))}</div><div class='sec'><h3>Ganhos × gastos por mês <span class='mut'>(toque numa barra)</span></h3><svg class='chart' viewBox='0 0 ${cw} 244' role='img'><path d='M0 ${BS}H${cw}M0 ${BS - H / 2}H${cw}M0 ${BS - H}H${cw}' stroke='var(--bd)' fill='none'/>${bars}</svg><div class='lg m'><span>Ganhos</span><span>Gastos</span></div><div class='mut' style='font-size:12px;margin-top:4px'>O número embaixo de cada mês é o resultado (ganhos recebidos − gastos). Parte clara = ainda a receber.</div></div>` +
+      `<div class='cards'>${card('Ganhos · ' + lab(sel), brl(sGR), 'var(--grn)', 'down', '', 'A receber ' + brl(sGP))}${card('Gastos da moto', brl(sET), 'var(--red)', 'receipt', '', 'A pagar ' + brl(sEQ))}${card('Resultado', brl(res), col(res), 'wallet', res < 0 ? 'hot' : '', 'Com o que falta receber: ' + brl(sGR + sGP - sET))}${card('Acumulado', brl(acc), col(acc), 'bar', '', 'Ganhos ' + brl(aG) + ' · Gastos ' + brl(aE))}</div>` +
+      motoTrend +
       sec(
         'Gastos por tipo · ' + lab(sel),
         'var(--red)',
@@ -1005,20 +914,7 @@ function dash() {
       )
     );
   }
-  const tk = (k) => it.filter((x) => x.k === k).reduce((s, x) => s + x.v, 0),
-    pvk = m
-      ? addMK(sel, -1)
-      : (() => {
-          const d = new Date(sel + 'T00:00');
-          d.setDate(d.getDate() - 7);
-          return iso(d);
-        })(),
-    cur = tk(sel),
-    pv = tk(pvk),
-    pc = pv ? ((cur - pv) / pv) * 100 : null,
-    si = it.filter((x) => x.k === sel),
-    pgd = si.filter((x) => x.p).reduce((s, x) => s + x.v, 0),
-    pend = cur - pgd,
+  const si = it.filter((x) => x.k === sel),
     fx = {},
     vr = {};
   B.forEach((k) => {
@@ -1032,78 +928,32 @@ function dash() {
       else vr[k] += x.v;
     }
   });
-  const tt = (k) => fx[k] + vr[k],
-    chartW = trendWidth(),
-    mx = Math.max(0, ...B.map(tt), ...B.map((k) => fx[k])),
-    mn = Math.min(0, ...B.map(tt), ...B.map((k) => fx[k])),
-    chartRange = mx - mn || 1,
-    LP = 43,
-    RP = 24,
-    PT = 26,
-    PB = 198,
-    PH = PB - PT,
-    xs = (i) => LP + (i / (N - 1)) * (chartW - LP - RP),
-    ys = (v) => PB - ((v - mn) / chartRange) * PH,
-    pts = B.map((k, i) => [xs(i), ys(tt(k))]),
-    ptp = B.map((k, i) => [xs(i), ys(fx[k])]);
-  let ci = m ? B.indexOf(cur0) : N - 1;
-  if (m && ci < 0) ci = cur0 < B[0] ? -1 : N - 1;
-  const sI = Math.max(0, B.indexOf(sel)),
-    line = mono(pts),
-    aA = line + ' L' + xs(N - 1) + ' ' + ys(0) + ' L' + xs(0) + ' ' + ys(0) + ' Z',
-    historyX = ci < 0 ? 0 : ci === N - 1 ? chartW : xs(ci),
-    lG = ci >= 1 ? mono(ptp.slice(0, ci + 1)) : '',
-    grid = (mx === mn ? [0] : [0, 1, 2, 3])
-      .map((j) => {
-        const v = mn + (chartRange * j) / 3,
-          yy = ys(v);
-        return `<path class='trend-grid' d='M${LP} ${yy}H${chartW - RP}'/><text class='tx' x='${LP - 7}' y='${yy + 4}' text-anchor='end'>${sh2(v)}</text>`;
-      })
-      .join(''),
-    labels = B.map((k, i) =>
-      chartW >= 440 || i % 2 === 0 || i === N - 1
-        ? `<text class='tx' x='${xs(i)}' y='${PB + 19}' text-anchor='middle'>${lab(k)}</text>`
-        : '',
-    ).join(''),
-    spending = trendMarkup({
-      key: 'bk',
-      seriesKey: S.per + ':' + B.map((k) => k + '/' + fx[k] + '/' + vr[k]).join(','),
-      title: m ? 'Gastos por mês' : 'Gastos por semana',
-      period: m ? lab(B[0]) + ' a ' + lab(B[N - 1]) : 'Últimas oito semanas',
-      amount: cur,
-      formatted: brl(cur),
-      width: chartW,
-      height: PB + 29,
-      bottom: PB,
-      selected: sI,
-      picker: m ? 'Mês' : 'Semana',
-      points: B.map((k, i) => ({
-        id: k,
-        label: lab(k) + (m && ci < i ? ' · Previsto' : ''),
-        amount: brl(tt(k)),
-        detail: 'Pago ' + brl(fx[k]) + ' · A pagar ' + brl(vr[k]),
-        x: pts[i][0],
-        y: pts[i][1],
-      })),
-      chart: (id) => `${grid}
-        <defs>
-          <clipPath id='${id}-history'><rect width='${historyX}' height='${PB + 29}'/></clipPath>
-          <clipPath id='${id}-future'><rect x='${historyX}' width='${chartW - historyX}' height='${PB + 29}'/></clipPath>
-        </defs>
-        <g clip-path='url(#${id}-reveal)'>
-          <path d='${aA}' fill='url(#${id}-shade)'/>
-          <path class='trend-line' d='${line}' clip-path='url(#${id}-history)'/>
-          <path class='trend-line trend-future' d='${line}' clip-path='url(#${id}-future)'/>
-          <path class='trend-line trend-paid' d='${lG}'/>
-        </g>${labels}`,
-      footer: `<div class='lg t trend-legend'><span>Total</span><span>Pago</span>${m ? `<span class='trend-key-future'>Meses futuros</span>` : ''}</div>`,
-    }),
-    cg = {};
+  const spending = trendMarkup({
+    key: 'bk',
+    title: m ? 'Gastos por mês' : 'Gastos por semana',
+    period: m ? lab(B[0]) + ' a ' + lab(B[N - 1]) : 'Últimas oito semanas',
+    width: trendWidth(),
+    picker: m ? 'Mês' : 'Semana',
+    series: [
+      { label: 'Total', tone: 'blue', projected: true },
+      { label: 'Pago', tone: 'green' },
+      { label: 'A pagar', tone: 'red', projected: true },
+    ],
+    rows: B.map((k, i) => ({
+      id: k,
+      label: lab(k),
+      caption: lab(k) + (m && i > lastActualPeriod ? ' · Previsto' : ''),
+      values: [fx[k] + vr[k], fx[k], vr[k]],
+    })),
+    selected: selectedPeriod,
+    format: brl,
+    historyEnd: lastActualPeriod,
+  });
+  const cg = {};
   si.forEach((x) => {
     cg[x.c] = (cg[x.c] || 0) + x.v;
   });
   const cs = Object.entries(cg).sort((a, b) => b[1] - a[1]),
-    tc = cs.reduce((s, c) => s + c[1], 0),
     sl = (m ? '' : 'Semana de ') + lab(sel) + (m && DV() > 1 ? ' (contas ' + fmr(sel) + ')' : ''),
     cfgb = `<button class='ib' data-a='cfg' title='Regra de fechamento do mês'>${ic('sliders', 16)}</button>`,
     cfgp = S.cfg
@@ -1151,7 +1001,6 @@ function dash() {
     cfgp +
     balance.cards +
     `<div class='dashboard-grid${wallet ? ' has-wallet' : ''}'>${balance.chart}${wallet}</div>` +
-    `<div class='cards'>${card('Total · ' + sl, brl(cur), 'var(--pt)', 'card', '', 'A pagar ' + brl(pend))}${card('Pago', brl(pgd), 'var(--grn)', 'tick')}${card('Vs. período anterior', pc == null ? '—' : (pc > 0 ? '+' : '') + pc.toFixed(0) + '%', pc == null ? 'var(--mut)' : pc > 0 ? 'var(--red)' : 'var(--grn)', 'bar')}${card('Maior categoria', cs.length ? esc(cs[0][0]) : '—', 'var(--amb)', 'list', '', cs.length ? brl(cs[0][1]) + ' (' + Math.round((cs[0][1] / tc) * 100) + '%)' : '')}</div>` +
     spending +
     sec(
       'Por categoria · ' + sl + (S.cat ? ' · filtro: ' + esc(S.cat) : ''),
@@ -1344,7 +1193,7 @@ const authV = () =>
 function render() {
   const app = $('#app');
   const previousTrends = new Map(
-    Array.from(app.querySelectorAll('[data-trend]'), ({ dataset }) => [dataset.trend, dataset.series]),
+    Array.from(app.querySelectorAll('[data-trend]'), ({ dataset }) => [dataset.trend, dataset]),
   );
   const o = $('.dr'),
     st = o ? o.scrollTop : 0,
@@ -1354,7 +1203,7 @@ function render() {
     ? `<div class='shell'><aside><div class='logo'><em>${ic('tick', 18)}</em>Athos</div>${nav()}</aside><main>${V[S.view]()}</main></div><nav class='bot'>${bnav()}</nav>${S.det ? drawer() : ''}${S.pd ? pdrawer() : ''}${mchat()}`
     : authV();
   mountWallet($('[data-wallet]'));
-  if (S.view === 'dash') mountTrends(app, previousTrends, brl, (action, id) => H[action](id));
+  if (S.view === 'dash') mountTrends(app, previousTrends, (action, id) => H[action === 'moto' ? 'bk' : action](id));
   const n = $('.dr');
   if (n) {
     n.scrollTop = S.sb ? n.scrollHeight : st;
