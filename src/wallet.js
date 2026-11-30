@@ -2,10 +2,10 @@ import './wallet.css';
 
 const pageSize = 3;
 
-export function walletMarkup(cards, period) {
+export function walletMarkup(cards, period, filterButton = '') {
   if (!cards.length) return '';
   return `<section class='sec wallet' data-wallet>
-    <h3>Carteira <span class='mut'>· ${period}</span></h3>
+    <h3>Carteira <span class='mut'>· ${period}</span>${filterButton}</h3>
     <div class='wallet-body'>
       <div class='wallet-total' aria-hidden='true'></div>
       <p class='wallet-caption mut'></p>

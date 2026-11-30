@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import './style.css';
+import { closeDateFilter, focusDateFilter, mountDateFilters } from './date-filter.js';
 import { mountTrends, trendMarkup } from './trend.js';
 import { mountWallet, walletMarkup } from './wallet.js';
 
@@ -71,6 +72,7 @@ const S = {
   fxd: false,
   dtab: 'geral',
   dm: null,
+  balanceMonth: null,
   dw: null,
   cfg: false,
   mcat: null,
@@ -197,6 +199,7 @@ const P = {
   edit: `<path d='M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/>`,
   folder: `<path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/>`,
   sliders: `<path d='M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6'/>`,
+  filter: `<path d='M4 5h16l-6 7v5l-4 2v-7z'/>`,
   bike: `<circle cx='18.5' cy='17.5' r='3.5'/><circle cx='5.5' cy='17.5' r='3.5'/><circle cx='15' cy='5' r='1'/><path d='M12 17.5V14l-3-3 4-3 2 3h2'/>`,
 };
 const ic = (n, s = 18) =>
@@ -327,10 +330,17 @@ const head = (t, s, x) => {
   const n = alerts().filter((a) => a.lv !== 'blue').length;
   return `<div class='top'><div><h1>${t}</h1><div class='sub'>${s}</div></div><div class='acts'>${x || ''}<button class='ib' data-a='bell' title='Central de notificações'>${ic('bell')}${n ? `<span class='bd'>${n}</span>` : ''}</button><button class='ib' data-a='th' title='Tema claro/escuro'>${ic(dk() ? 'sun' : 'moon')}</button><button class='ib' data-a='out' title='Sair'>${ic('out')}</button></div></div>`;
 };
-const card = (l, v, c, i, h, s) =>
-  `<div class='c ${h || ''}'><div class='ch2'><span>${l}</span><em style='color:${c}'>${ic(i, 18)}</em></div><b style='color:${c}'>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
-const sec = (t, c, n, b) =>
-  `<div class='sec'><h3><span class='dot' style='background:${c}'></span>${t} <span class='mut'>(${n})</span></h3>${b}</div>`;
+const filterButton = (target) =>
+  `<button type='button' class='kpi-filter' data-a='kfilter' data-v='${target}' title='${target.startsWith('section-') ? 'Ver atividades do período' : 'Filtrar período'}'>${ic('filter', 16)}</button>`;
+const card = (l, v, c, i, h, s, filter) =>
+  `<div class='c ${h || ''}'><div class='ch2'><span>${l}</span>${filter ? filterButton(filter) : `<em style='color:${c}'>${ic(i, 18)}</em>`}</div><b style='color:${c}'>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
+const sec = (t, c, n, b, filter) =>
+  `<div class='sec'><h3><span class='dot' style='background:${c}'></span>${t} <span class='mut'>(${n})</span>${filter ? filterButton(filter) : ''}</h3>${b}</div>`;
+const disclosure = (key, title, color, count, body, total = '') =>
+  `<details class='sec disclosure' data-disclosure='${key}'>
+    <summary><span class='dot' style='background:${color}'></span><span class='disclosure-title'>${title}</span><span class='disclosure-count'>${count}</span>${total ? `<strong class='disclosure-total'>${total}</strong>` : ''}${ic('chD', 17)}</summary>
+    <div class='disclosure-body'>${body}</div>
+  </details>`;
 const none = (m) => `<div class='mut' style='padding:8px 4px'>${m}</div>`;
 const lt = (a) => !a.concluida && a.prazo && a.prazo < today();
 const ini = (n) =>
@@ -402,19 +412,19 @@ function fbar(t, arr) {
   const F = S.fl[t],
     dr = !!(F.d1 || F.d2),
     cur = fm(today()),
-    ks = [...new Set(arr.map((x) => fm(x.vencimento)).concat([cur]))].sort();
+    ks = [...new Set(arr.map((x) => fm(x.vencimento)).concat([cur], F.m || []))].sort();
   return (
-    `<div class='fl'><select data-c='fmo' data-t='${t}' title='Mês'><option value=''>Todos os meses</option>${ks.map((k) => `<option value='${k}' ${F.m === k && !dr ? 'selected' : ''}>${MN[+k.slice(5, 7) - 1]}/${k.slice(0, 4)}${k === cur ? ' (atual)' : ''}</option>`).join('')}</select><button class='ib' data-a='fdr' data-t='${t}' title='Filtrar por datas'>${ic('cal', 16)}</button>${dr ? `<span class='mut'>${F.d1 ? fd(F.d1).slice(0, 5) : '…'} – ${F.d2 ? fd(F.d2).slice(0, 5) : '…'}</span><button class='x' data-a='fcl' data-t='${t}' title='Limpar'>${ic('x', 14)}</button>` : ''}</div>` +
+    `<div class='fl'><select data-date-filter='month-${t}' data-c='fmo' data-t='${t}' title='Filtrar mês'><option value=''>Todos os meses</option>${ks.map((k) => `<option value='${k}' ${F.m === k && !dr ? 'selected' : ''}>${MN[+k.slice(5, 7) - 1]}/${k.slice(0, 4)}${k === cur ? ' (atual)' : ''}</option>`).join('')}</select><button type='button' class='date-filter date-range-toggle' data-a='fdr' data-t='${t}' aria-expanded='${S.fo === t}' aria-controls='date-range-${t}'>${ic('cal', 15)}<span>${dr ? (F.d1 ? fd(F.d1).slice(0, 5) : '…') + ' – ' + (F.d2 ? fd(F.d2).slice(0, 5) : '…') : 'Intervalo'}</span>${ic('chD', 14)}</button>${dr ? `<button class='x' data-a='fcl' data-t='${t}' title='Limpar intervalo'>${ic('x', 14)}</button>` : ''}</div>` +
     (S.fo === t
-      ? `<div class='fl'><label>De <input type='date' data-c='fd' data-t='${t}' data-k='d1' value='${F.d1}'></label><label>Até <input type='date' data-c='fd' data-t='${t}' data-k='d2' value='${F.d2}'></label></div>`
+      ? `<div class='fl date-range' id='date-range-${t}'><label>De <input type='date' data-c='fd' data-t='${t}' data-k='d1' value='${F.d1}'></label><label>Até <input type='date' data-c='fd' data-t='${t}' data-k='d2' value='${F.d2}'></label></div>`
       : '')
   );
 }
 function gbar() {
   const F = S.fl.g,
     cur = today().slice(0, 7),
-    ks = [...new Set(S.gastos.map((g) => g.data.slice(0, 7)).concat([cur]))].sort();
-  return `<div class='fl'><select data-c='gmo' title='Mês'><option value=''>Todos os meses</option>${ks.map((k) => `<option value='${k}' ${F.m === k ? 'selected' : ''}>${MN[+k.slice(5, 7) - 1]}/${k.slice(0, 4)}${k === cur ? ' (atual)' : ''}</option>`).join('')}</select></div>`;
+    ks = [...new Set(S.gastos.map((g) => g.data.slice(0, 7)).concat([cur], F.m || []))].sort();
+  return `<div class='fl'><select data-date-filter='month-g' data-c='gmo' title='Filtrar mês'><option value=''>Todos os meses</option>${ks.map((k) => `<option value='${k}' ${F.m === k ? 'selected' : ''}>${MN[+k.slice(5, 7) - 1]}/${k.slice(0, 4)}${k === cur ? ' (atual)' : ''}</option>`).join('')}</select></div>`;
 }
 function mchat() {
   const A = S.notas
@@ -690,7 +700,7 @@ function saldo(mk) {
     historyEnd: tIn < 0 && t < days[0] ? -1 : ti,
     footer: `<div class='trend-flow'><div class='fb'><span>Entradas previstas</span><div class='tr'><i style='width:${(ent / maxFlow) * 100}%;background:var(--grn)'></i></div><b>${brl(ent)}</b></div><div class='fb'><span>Saídas previstas</span><div class='tr'><i style='width:${(sai / maxFlow) * 100}%;background:var(--red)'></i></div><b>${brl(sai)}</b></div></div>`,
   });
-  const cards = `<div class='cards'>${card('A receber', brl(eP), 'var(--grn)', 'down', '', 'Já recebido ' + brl(eD))}${card('A pagar (previsto)', brl(sP), 'var(--amb)', 'receipt', '', 'Já pago ' + brl(sD) + (late ? ' · inclui ' + late + ' atrasada' + (late > 1 ? 's' : '') : ''))}${card('Saldo previsto', brl(prev), col(prev), 'wallet', prev < 0 ? 'hot' : '', prev >= 0 ? 'Vai sobrar no fim do período' : 'Vai faltar no fim do período')}${card('Saldo realizado', brl(real), col(real), 'clock', '', 'Recebido − pago')}</div>`;
+  const cards = `<div class='cards'>${card('A receber', brl(eP), 'var(--grn)', 'down', '', 'Já recebido ' + brl(eD), 'dashboard-month')}${card('A pagar (previsto)', brl(sP), 'var(--amb)', 'receipt', '', 'Já pago ' + brl(sD) + (late ? ' · inclui ' + late + ' atrasada' + (late > 1 ? 's' : '') : ''), 'dashboard-month')}${card('Saldo previsto', brl(prev), col(prev), 'wallet', prev < 0 ? 'hot' : '', prev >= 0 ? 'Vai sobrar no fim do período' : 'Vai faltar no fim do período', 'dashboard-month')}${card('Saldo realizado', brl(real), col(real), 'clock', '', 'Recebido − pago', 'dashboard-month')}</div>`;
   return { cards, chart };
 }
 function pie(cs, PAL, sk, act, nm) {
@@ -776,16 +786,15 @@ function dash() {
   const PAL = dk()
     ? ['#4476c8', '#8a77c5', '#d5a548', '#58ac91', '#cc6f7f', '#3f9ca4', '#c074a4', '#8797b7']
     : ['#0569AB', '#6740d1', '#b7791f', '#0c7a54', '#c4263a', '#0f766e', '#be185d', '#475569'];
-  const msel = m
-      ? `<select data-c='dm' title='Ver outro mês'>${Array.from({ length: 37 }, (_, i) =>
-          addMK(cur0, i - 12),
-        )
+  const dashMonth = m ? sel : S.balanceMonth || cur0;
+  const months = Array.from({ length: 37 }, (_, i) => addMK(cur0, i - 12));
+  if (!months.includes(dashMonth)) months.push(dashMonth);
+  const msel = `<select data-date-filter='dashboard-month' data-c='${m ? 'dm' : 'bm'}' title='${m ? 'Filtrar mês' : 'Filtrar mês do saldo e da carteira'}'>${months.sort()
           .map(
             (k) =>
-              `<option value='${k}' ${k === sel ? 'selected' : ''}>${MN[+k.slice(5, 7) - 1]}/${k.slice(0, 4)}${k === cur0 ? ' (atual)' : ''}</option>`,
+              `<option value='${k}' ${k === dashMonth ? 'selected' : ''}>${MN[+k.slice(5, 7) - 1]}/${k.slice(0, 4)}${k === cur0 ? ' (atual)' : ''}</option>`,
           )
-          .join('')}</select>`
-      : '',
+          .join('')}</select>`,
     tabs = `<div class='seg'><button class='${mo2 ? '' : 'on'}' data-a='dtb' data-v='geral'>${ic('bar', 16)}Geral</button><button class='${mo2 ? 'on' : ''}' data-a='dtb' data-v='moto'>${ic('bike', 16)}Moto</button></div>`;
   if (mo2) {
     const isM = (s) =>
@@ -882,7 +891,7 @@ function dash() {
         `<div class='row'><div class='t'>${esc(x.n)}<small>${fd(x.d)}${x.p ? '' : ' · a pagar'}</small></div><b style='color:var(--red)'>${brl(x.v)}</b></div>`;
     return (
       head('Resultado da Moto', 'Ganhos (99 e Uber) × gastos da categoria Moto', tabs + msel) +
-      `<div class='cards'>${card('Ganhos · ' + lab(sel), brl(sGR), 'var(--grn)', 'down', '', 'A receber ' + brl(sGP))}${card('Gastos da moto', brl(sET), 'var(--red)', 'receipt', '', 'A pagar ' + brl(sEQ))}${card('Resultado', brl(res), col(res), 'wallet', res < 0 ? 'hot' : '', 'Com o que falta receber: ' + brl(sGR + sGP - sET))}${card('Acumulado', brl(acc), col(acc), 'bar', '', 'Ganhos ' + brl(aG) + ' · Gastos ' + brl(aE))}</div>` +
+      `<div class='cards'>${card('Ganhos · ' + lab(sel), brl(sGR), 'var(--grn)', 'down', '', 'A receber ' + brl(sGP), 'dashboard-month')}${card('Gastos da moto', brl(sET), 'var(--red)', 'receipt', '', 'A pagar ' + brl(sEQ), 'dashboard-month')}${card('Resultado', brl(res), col(res), 'wallet', res < 0 ? 'hot' : '', 'Com o que falta receber: ' + brl(sGR + sGP - sET), 'dashboard-month')}${card('Acumulado', brl(acc), col(acc), 'bar', '', 'Ganhos ' + brl(aG) + ' · Gastos ' + brl(aE))}</div>` +
       motoTrend +
       sec(
         'Gastos por tipo · ' + lab(sel),
@@ -895,8 +904,10 @@ function dash() {
           'mcat',
           'Sem gastos da moto neste mês. Lance em Gastos com a categoria “Moto”.',
         ),
+        'dashboard-month',
       ) +
-      sec(
+      disclosure(
+        'section-moto-earnings',
         'Ganhos · ' + lab(sel),
         'var(--grn)',
         gl.length,
@@ -905,12 +916,15 @@ function dash() {
           gRow,
           'Nenhum ganho neste mês. Lance em Contas a receber com nome “99 Motorista” ou “Uber”.',
         ),
+        brl(sGR + sGP),
       ) +
-      sec(
+      disclosure(
+        'section-moto-expenses',
         'Gastos da moto · ' + lab(sel) + (S.mcat ? ' · ' + esc(S.mcat) : ''),
         'var(--red)',
         exl.length,
         list(exl, eRow, 'Nenhum gasto da moto neste mês.'),
+        brl(tot(exl, () => true)),
       )
     );
   }
@@ -957,7 +971,7 @@ function dash() {
     sl = (m ? '' : 'Semana de ') + lab(sel) + (m && DV() > 1 ? ' (contas ' + fmr(sel) + ')' : ''),
     cfgb = `<button class='ib' data-a='cfg' title='Regra de fechamento do mês'>${ic('sliders', 16)}</button>`,
     cfgp = S.cfg
-      ? `<div class='fl'><label>Contas até o dia <select data-c='dv'>${Array.from(
+      ? `<div class='fl date-range'><span>Contas até o dia</span> <select data-date-filter='closing-day' data-c='dv' title='Selecionar dia de fechamento'>${Array.from(
           { length: 28 },
           (_, i) => i + 1,
         )
@@ -965,9 +979,9 @@ function dash() {
             (d) =>
               `<option value='${d}' ${DV() === d ? 'selected' : ''}>${d === 1 ? '—' : d - 1}</option>`,
           )
-          .join('')}</select> do mês seguinte contam no mês anterior</label></div>`
+          .join('')}</select> <span>do mês seguinte contam no mês anterior</span></div>`
       : '';
-  const walletMonth = m ? sel : cur0;
+  const walletMonth = dashMonth;
   const walletPeriod = MN[+walletMonth.slice(5, 7) - 1] + '/' + walletMonth.slice(0, 4);
   const invoicesByCard = new Map();
   for (const bill of S.contas) {
@@ -988,7 +1002,7 @@ function dash() {
     };
   });
   const balance = saldo(walletMonth);
-  const wallet = walletMarkup(walletCards, walletPeriod);
+  const wallet = walletMarkup(walletCards, walletPeriod, filterButton('dashboard-month'));
   return (
     head(
       'Dashboard',
@@ -1007,6 +1021,7 @@ function dash() {
       'var(--pri)',
       cs.length,
       pie(cs, PAL, S.cat, 'cat', 'Sem gastos neste período.'),
+      m ? 'dashboard-month' : 'trend-bk',
     )
   );
 }
@@ -1030,10 +1045,10 @@ const V = {
       central() +
       (S.dv === 'cal'
         ? calDia()
-        : `<div class='cards'>${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '')}${card('Para hoje', h.length, 'var(--pt)', 'clock', h.length ? 'warm' : '')}${card('Esta semana', w.length, 'var(--pur)', 'cal')}${card('Abertas (total)', o.length, 'var(--grn)', 'list')}</div>` +
-          sec('Atrasadas', 'var(--red)', l.length, list(l, arow, 'Nada atrasado. Tudo em dia!')) +
-          sec('Para hoje', 'var(--pri)', h.length, list(h, arow, 'Nada com prazo para hoje.')) +
-          sec('Esta semana', 'var(--pur)', w.length, list(w, arow, 'Nada nos próximos 7 dias.')))
+        : `<div class='cards'>${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '', '', 'section-day-late')}${card('Para hoje', h.length, 'var(--pt)', 'clock', h.length ? 'warm' : '', '', 'section-day-today')}${card('Esta semana', w.length, 'var(--pur)', 'cal', '', '', 'section-day-week')}${card('Abertas (total)', o.length, 'var(--grn)', 'list')}</div>` +
+          disclosure('section-day-late', 'Atrasadas', 'var(--red)', l.length, list(l, arow, 'Nada atrasado. Tudo em dia!')) +
+          disclosure('section-day-today', 'Para hoje', 'var(--pri)', h.length, list(h, arow, 'Nada com prazo para hoje.')) +
+          disclosure('section-day-week', 'Esta semana', 'var(--pur)', w.length, list(w, arow, 'Nada nos próximos 7 dias.')))
     );
   },
   atv() {
@@ -1067,7 +1082,7 @@ const V = {
     if (S.vw === 'tab')
       b = ST.map((s, i) => {
         const r = L.filter((a) => a.status === s);
-        return sec(STL[i], GC[i], r.length, list(r, arow, 'Nenhuma atividade.'));
+        return disclosure('section-activities-' + s, STL[i], GC[i], r.length, list(r, arow, 'Nenhuma atividade.'));
       }).join('');
     else if (S.vw === 'kan')
       b = `<div class='kan'>${ST.map((s, i) => {
@@ -1094,14 +1109,16 @@ const V = {
         'Tudo o que você lança em Gastos aparece aqui · marque como paga · seta = itens' + rule(),
       ) +
       fbar('c', S.contas) +
-      `<div class='cards'>${card('A pagar', brl(sum(ab)), 'var(--amb)', 'receipt')}${card(act ? 'Pago' : 'Pago no período', brl(sum(pg)), 'var(--grn)', 'tick')}${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '')}${card('Total de contas', base.length, 'var(--pur)', 'list')}</div>` +
-      sec('Atrasadas', 'var(--red)', l.length, list(l, crow, 'Nada atrasado. Tudo em dia!')) +
-      sec('A pagar', 'var(--pri)', p.length, list(p, crow, 'Nenhuma conta pendente.')) +
-      sec(
+      `<div class='cards'>${card('A pagar', brl(sum(ab)), 'var(--amb)', 'receipt', '', '', 'month-c')}${card(act ? 'Pago' : 'Pago no período', brl(sum(pg)), 'var(--grn)', 'tick', '', '', 'month-c')}${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '', '', 'month-c')}${card('Total de contas', base.length, 'var(--pur)', 'list', '', '', 'month-c')}</div>` +
+      disclosure('section-bills-late', 'Atrasadas', 'var(--red)', l.length, list(l, crow, 'Nada atrasado. Tudo em dia!'), brl(sum(l))) +
+      disclosure('section-bills-due', 'A pagar', 'var(--pri)', p.length, list(p, crow, 'Nenhuma conta pendente.'), brl(sum(p))) +
+      disclosure(
+        'section-bills-paid',
         act ? 'Pagas' : 'Pagas no período',
         'var(--grn)',
         pg.length,
         list(pg, crow, 'Nenhuma ainda.'),
+        brl(sum(pg)),
       )
     );
   },
@@ -1119,14 +1136,16 @@ const V = {
       head('Contas a receber', 'Toque na data para alterar o dia do recebimento' + rule()) +
       `<form class='f' data-f='rec'><input name='nome' placeholder='Quem vai pagar / descrição' required><input name='valor' placeholder='Valor da parcela' inputmode='decimal' required><input type='date' name='vencimento' required title='Data prevista da parcela atual'><input name='tipo' list='tp' placeholder='Tipo (ex: Salário)'><datalist id='tp'><option value='Salário'><option value='Freelance'><option value='Reembolso'><option value='Aluguel'><option value='Venda'><option value='Outros'></datalist><input name='observacao' placeholder='Observação: detalhe que tipo de conta é esta'><input class='sm' name='total' type='number' min='1' max='120' placeholder='Nº de parcelas'><input class='sm' name='atual' type='number' min='1' max='120' placeholder='Parcela atual (1)'><button class='btn'>${ic('plus', 16)}Receber</button></form>` +
       fbar('r', S.rec) +
-      `<div class='cards'>${card('A receber', brl(sum(ab)), 'var(--pt)', 'down')}${card(act ? 'Recebido' : 'Recebido no período', brl(sum(rc)), 'var(--grn)', 'tick')}${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '')}${card('Total de contas', base.length, 'var(--pur)', 'list')}</div>` +
-      sec('Atrasadas', 'var(--red)', l.length, list(l, rrow, 'Nada atrasado.')) +
-      sec('A receber', 'var(--pri)', p.length, list(p, rrow, 'Nenhuma conta a receber.')) +
-      sec(
+      `<div class='cards'>${card('A receber', brl(sum(ab)), 'var(--pt)', 'down', '', '', 'month-r')}${card(act ? 'Recebido' : 'Recebido no período', brl(sum(rc)), 'var(--grn)', 'tick', '', '', 'month-r')}${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '', '', 'month-r')}${card('Total de contas', base.length, 'var(--pur)', 'list', '', '', 'month-r')}</div>` +
+      disclosure('section-receipts-late', 'Atrasadas', 'var(--red)', l.length, list(l, rrow, 'Nada atrasado.'), brl(sum(l))) +
+      disclosure('section-receipts-due', 'A receber', 'var(--pri)', p.length, list(p, rrow, 'Nenhuma conta a receber.'), brl(sum(p))) +
+      disclosure(
+        'section-receipts-paid',
         act ? 'Recebidas' : 'Recebidas no período',
         'var(--grn)',
         rc.length,
         list(rc, rrow, 'Nenhuma ainda.'),
+        brl(sum(rc)),
       )
     );
   },
@@ -1136,7 +1155,8 @@ const V = {
     return (
       head('Gastos', 'Lance aqui: tudo aparece em Contas a pagar · com cartão entra na fatura') +
       `<form class='f' data-f='gasto'><input name='descricao' placeholder='Descrição' required><input name='valor' placeholder='Valor (da parcela)' inputmode='decimal' required><input type='date' name='data' value='${today()}' title='Data da compra / vencimento (da parcela atual)'><input name='categoria' placeholder='Categoria'><select name='cartao' title='Cartão'>${copts('')}</select><input class='sm' name='total' type='number' min='1' max='120' placeholder='Nº de parcelas'><input class='sm' name='atual' type='number' min='1' max='120' placeholder='Parcela atual (1)'><button class='btn'>${ic('plus', 16)}Gasto</button></form>` +
-      sec(
+      disclosure(
+        'section-cards',
         'Meus cartões',
         'var(--pri)',
         S.cartoes.length,
@@ -1148,11 +1168,13 @@ const V = {
           ),
       ) +
       gbar() +
-      sec(
-        'Lançamentos · ' + brl(sum(gl)),
+      disclosure(
+        'section-expenses',
+        'Lançamentos',
         'var(--pur)',
         gl.length,
         list(gl, grow, 'Nenhum gasto neste período.'),
+        brl(sum(gl)),
       )
     );
   },
@@ -1182,8 +1204,8 @@ const V = {
         tb,
       ) +
       `<form class='f' data-f='nota'><input name='texto' placeholder='Ex: adicionar gráfico de pizza nos gastos...' required><button class='btn'>${ic('plus', 16)}Anotar</button></form>` +
-      sec('Para fazer', 'var(--pri)', a.length, list(a, nrow, 'Nenhuma ideia ainda.')) +
-      sec('Feitas', 'var(--grn)', b.length, list(b, nrow, 'Nada concluído.'))
+      disclosure('section-ideas-open', 'Para fazer', 'var(--pri)', a.length, list(a, nrow, 'Nenhuma ideia ainda.')) +
+      disclosure('section-ideas-done', 'Feitas', 'var(--grn)', b.length, list(b, nrow, 'Nada concluído.'))
     );
   },
   dash,
@@ -1192,6 +1214,11 @@ const authV = () =>
   `<form class='au' data-f='auth'><div class='logo'><em>${ic('tick', 18)}</em>Athos</div><input name='email' type='email' placeholder='E-mail' required><input name='senha' type='password' placeholder='Senha (mín. 6)' minlength='6' required><button class='btn' value='in'>Entrar</button><button class='btn g' value='up'>Criar conta</button></form>`;
 function render() {
   const app = $('#app');
+  const openFilter = closeDateFilter();
+  const openSections = new Set(Array.from(
+    app.querySelectorAll('details[data-disclosure][open]'),
+    (details) => details.dataset.disclosure,
+  ));
   const previousTrends = new Map(
     Array.from(app.querySelectorAll('[data-trend]'), ({ dataset }) => [dataset.trend, dataset]),
   );
@@ -1202,8 +1229,13 @@ function render() {
   app.innerHTML = S.user
     ? `<div class='shell'><aside><div class='logo'><em>${ic('tick', 18)}</em>Athos</div>${nav()}</aside><main>${V[S.view]()}</main></div><nav class='bot'>${bnav()}</nav>${S.det ? drawer() : ''}${S.pd ? pdrawer() : ''}${mchat()}`
     : authV();
+  for (const details of app.querySelectorAll('details[data-disclosure]')) {
+    details.open = openSections.has(details.dataset.disclosure);
+  }
   mountWallet($('[data-wallet]'));
   if (S.view === 'dash') mountTrends(app, previousTrends, (action, id) => H[action === 'moto' ? 'bk' : action](id));
+  mountDateFilters(app, ic);
+  if (openFilter) focusDateFilter(app, openFilter, { preventScroll: true })?.click();
   const n = $('.dr');
   if (n) {
     n.scrollTop = S.sb ? n.scrollHeight : st;
@@ -1522,6 +1554,19 @@ const mkG = (d, n) => {
 };
 let NOCLK = 0;
 const H = {
+  kfilter: (i, el) => {
+    const key = el.dataset.v;
+    const trigger = focusDateFilter($('#app'), key);
+    if (trigger) {
+      trigger.click();
+      return;
+    }
+    const section = document.querySelector(`[data-disclosure='${key}']`);
+    if (section) {
+      section.open = true;
+      section.querySelector('summary').focus();
+    }
+  },
   go: (i, e) => {
     S.view = e.dataset.v;
     S.det = null;
@@ -1555,6 +1600,7 @@ const H = {
   mcat: (i) => {
     S.mcat = S.mcat === i ? null : i;
     render();
+    if (S.mcat) $('[data-disclosure="section-moto-expenses"]').open = true;
   },
   ntf: () => {
     Notification.requestPermission().then(() => {
@@ -1691,6 +1737,7 @@ const H = {
   fdr: (i, e) => {
     S.fo = S.fo === e.dataset.t ? null : e.dataset.t;
     render();
+    $(`[data-a='fdr'][data-t='${e.dataset.t}']`).focus({ preventScroll: true });
   },
   fcl: (i, e) => {
     S.fl[e.dataset.t] = { m: '', d1: '', d2: '' };
@@ -1902,7 +1949,10 @@ const endDrag = (e, ok) => {
 document.addEventListener('pointerup', (e) => endDrag(e, true));
 document.addEventListener('pointercancel', (e) => endDrag(e, false));
 let RT;
+let dashboardWidth = innerWidth;
 addEventListener('resize', () => {
+  if (dashboardWidth === innerWidth) return;
+  dashboardWidth = innerWidth;
   clearTimeout(RT);
   RT = setTimeout(() => {
     if (S.user && S.view === 'dash') render();
@@ -1958,11 +2008,18 @@ const C = {
     S.mcat = null;
     render();
   },
+  bm: (id, v) => {
+    S.balanceMonth = v;
+    render();
+  },
   fd: (id, v, el) => {
-    const F = S.fl[el.dataset.t];
-    F[el.dataset.k] = v;
+    const { t, k } = el.dataset;
+    const F = S.fl[t];
+    const hadFocus = document.activeElement === el;
+    F[k] = v;
     F.m = '';
     render();
+    if (hadFocus) $(`[data-c='fd'][data-t='${t}'][data-k='${k}']`)?.focus({ preventScroll: true });
   },
   pit: (id, v) =>
     v.trim() ? run(sb.from('projeto_itens').update({ titulo: v }).eq('id', id)) : render(),

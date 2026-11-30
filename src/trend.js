@@ -62,6 +62,16 @@ export function trendMarkup({
   </button>`,
     )
     .join('');
+  const fills = series
+    .map(({ tone, projected }, i) => {
+      const area = `${path(i)} L${x(last)} ${y(0)} H${x(0)} Z`;
+      const fill = `fill='url(#${id}-fill-${i})'`;
+      return `<g class='trend-area-series' data-trend-series='${i}' data-tone='${tone}'>
+        <path d='${area}' ${fill} ${projected ? `clip-path='url(#${id}-history)'` : ''}/>
+        ${projected && historyEnd < last ? `<path class='trend-area-future' d='${area}' ${fill} clip-path='url(#${id}-future)'/>` : ''}
+      </g>`;
+    })
+    .join('');
   const traces = series
     .map(({ tone, projected }, i) => {
       const d = path(i);
@@ -87,7 +97,7 @@ export function trendMarkup({
   return `<section class='sec trend' data-trend='${key}' data-series='${signature}' aria-labelledby='${id}-title'>
     <header class='trend-head'>
       <div><h3 id='${id}-title'>${title}</h3><p class='trend-period'>${period}</p></div>
-      <label class='trend-picker'>${picker} <select aria-describedby='${id}-details'>${options}</select></label>
+      <div class='trend-picker'><span aria-hidden='true'>${picker}</span><select data-date-filter='${id}' aria-label='Filtrar ${picker.toLowerCase()}' aria-describedby='${id}-details'>${options}</select></div>
     </header>
     <div class='trend-reads' role='group' aria-label='Destacar série do gráfico'>${reads}</div>
     <div class='trend-plot' aria-hidden='true'>
@@ -97,11 +107,12 @@ export function trendMarkup({
           <clipPath id='${id}-reveal'><rect class='trend-reveal' width='${width}' height='${height}'/></clipPath>
           <clipPath id='${id}-history'><rect width='${projectionX}' height='${height}'/></clipPath>
           <clipPath id='${id}-future'><rect x='${projectionX}' width='${width - projectionX}' height='${height}'/></clipPath>
+          ${series.map(({ tone }, i) => `<linearGradient id='${id}-fill-${i}' data-tone='${tone}' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='var(--series-color)' stop-opacity='.42'/><stop offset='1' stop-color='var(--series-color)' stop-opacity='.12'/></linearGradient>`).join('')}
         </defs>
         ${grid}
         ${todayIndex >= 0 ? `<path class='trend-today' d='M${x(todayIndex)} ${top}V${bottom}'/>` : ''}
         <path class='trend-cursor' d='M${x(selected)} ${top}V${bottom}' data-top='${top}' data-bottom='${bottom}'/>
-        <g clip-path='url(#${id}-reveal)'>${traces}</g>
+        <g clip-path='url(#${id}-reveal)'>${fills}${traces}</g>
         ${markers}${ticks}
       </svg>
     </div>
@@ -177,7 +188,6 @@ export function mountTrends(root, previous, onPick) {
     });
     picker.addEventListener('change', () => {
       onPick(key, picker.value);
-      root.querySelector(`[data-trend='${key}'] select`)?.focus({ preventScroll: true });
     });
     for (const button of reads) {
       button.addEventListener('click', () => {
