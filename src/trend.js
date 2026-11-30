@@ -3,6 +3,39 @@ function axisAmount(value) {
   return (value / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + 'k';
 }
 
+function smoothPath(points) {
+  const slopes = points.slice(1).map(([x, y], i) => (y - points[i][1]) / (x - points[i][0]));
+  const tangents = points.map((_, i) => {
+    if (i === 0) return slopes[0];
+    if (i === points.length - 1) return slopes[i - 1];
+    const before = slopes[i - 1];
+    const after = slopes[i];
+    return before * after <= 0 ? 0 : (before + after) / 2;
+  });
+
+  // Bound the tangents so each curve stays within the two values it joins.
+  for (const [i, slope] of slopes.entries()) {
+    if (!slope) {
+      tangents[i] = tangents[i + 1] = 0;
+      continue;
+    }
+    const length = Math.hypot(tangents[i] / slope, tangents[i + 1] / slope);
+    if (length > 3) {
+      tangents[i] *= 3 / length;
+      tangents[i + 1] *= 3 / length;
+    }
+  }
+
+  return points
+    .map(([x, y], i) => {
+      if (!i) return `M${x} ${y}`;
+      const [fromX, fromY] = points[i - 1];
+      const step = (x - fromX) / 3;
+      return `C${fromX + step} ${fromY + step * tangents[i - 1]} ${x - step} ${y - step * tangents[i]} ${x} ${y}`;
+    })
+    .join(' ');
+}
+
 export function trendMarkup({
   key,
   title,
@@ -35,8 +68,9 @@ export function trendMarkup({
   const hasNotes = rows.some((row) => row.note);
   const signature =
     rows.map((row) => row.id + ':' + row.values.join(',')).join(';') + '/' + historyEnd;
-  const path = (index) =>
-    rows.map((row, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(row.values[index])).join(' ');
+  const paths = series.map((_, index) =>
+    smoothPath(rows.map((row, i) => [x(i), y(row.values[index])])),
+  );
   const grid = (high === low ? [0] : low < 0 ? [low, 0, high] : [0, high / 2, high])
     .filter((value, i, all) => all.indexOf(value) === i)
     .map(
@@ -64,7 +98,7 @@ export function trendMarkup({
     .join('');
   const fills = series
     .map(({ tone, projected }, i) => {
-      const area = `${path(i)} L${x(last)} ${y(0)} H${x(0)} Z`;
+      const area = `${paths[i]} L${x(last)} ${y(0)} H${x(0)} Z`;
       const fill = `fill='url(#${id}-fill-${i})'`;
       return `<g class='trend-area-series' data-trend-series='${i}' data-tone='${tone}'>
         <path d='${area}' ${fill} ${projected ? `clip-path='url(#${id}-history)'` : ''}/>
@@ -74,7 +108,7 @@ export function trendMarkup({
     .join('');
   const traces = series
     .map(({ tone, projected }, i) => {
-      const d = path(i);
+      const d = paths[i];
       return `<g class='trend-trace' data-trend-series='${i}' data-tone='${tone}'>
       <path d='${d}' ${projected ? `clip-path='url(#${id}-history)'` : ''} />
       ${projected && historyEnd < last ? `<path class='trend-future' d='${d}' clip-path='url(#${id}-future)'/>` : ''}
