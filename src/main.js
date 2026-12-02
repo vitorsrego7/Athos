@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import './style.css';
+import { kpiTrend } from './kpi-trend.js';
 import { closeDateFilter, focusDateFilter, mountDateFilters } from './date-filter.js';
 import { mountTrends, trendMarkup } from './trend.js';
 import { mountWallet, walletMarkup } from './wallet.js';
@@ -332,8 +333,8 @@ const head = (t, s, x) => {
 };
 const filterButton = (target) =>
   `<button type='button' class='kpi-filter' data-a='kfilter' data-v='${target}' title='${target.startsWith('section-') ? 'Ver atividades do período' : 'Filtrar período'}'>${ic('filter', 16)}</button>`;
-const card = (l, v, c, i, h, s, filter) =>
-  `<div class='c ${h || ''}'><div class='ch2'><span>${l}</span>${filter ? filterButton(filter) : `<em style='color:${c}'>${ic(i, 18)}</em>`}</div><b style='color:${c}'>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`;
+const card = (l, v, c, i, h, performance, filter) =>
+  `<div class='c ${h || ''}${performance ? ' c-performance' : ''}'${performance ? ` style='--kpi-tone:${c}'` : ''}><div class='ch2'><span>${l}</span>${filter ? filterButton(filter) : `<em style='color:${c}'>${ic(i, 18)}</em>`}</div><b style='color:${c}'>${v}</b>${performance || ''}</div>`;
 const sec = (t, c, n, b, filter) =>
   `<div class='sec'><h3><span class='dot' style='background:${c}'></span>${t} <span class='mut'>(${n})</span>${filter ? filterButton(filter) : ''}</h3>${b}</div>`;
 const disclosure = (key, title, color, count, body, total = '') =>
@@ -615,6 +616,8 @@ function trendWidth(withWallet = false) {
     : content;
   return Math.max(270, Math.round(panel - (desktop ? 40 : 28)));
 }
+const lastSixMonths = (period) => Array.from({ length: 6 }, (_, i) => addMK(period, i - 5));
+
 function saldo(mk) {
   const t = today(),
     dv = DV(),
@@ -627,45 +630,39 @@ function saldo(mk) {
     d.setDate(d.getDate() + 1)
   )
     days.push(iso(d));
-  const N = days.length,
-    tIn = days.indexOf(t),
-    ti = tIn >= 0 ? tIn : t > days[N - 1] ? N - 1 : 0,
-    ev = [];
-  const add = (d, v, done, k) => {
-    const i = days.indexOf(d);
-    if (i >= 0) ev.push({ i, v, done, k });
-  };
+  const tIn = days.indexOf(t);
+  const ti = tIn >= 0 ? tIn : t > days.at(-1) ? days.length - 1 : 0;
+  const currentMonth = fm(t);
   const lk = new Set(S.ci.filter((i) => i.gasto_id).map((i) => i.gasto_id));
-  S.rec.forEach((r) =>
-    add(
-      tIn >= 0 && !r.recebida && r.vencimento < t ? t : r.vencimento,
-      Number(r.valor),
-      r.recebida,
-      'e',
-    ),
-  );
-  S.contas.forEach((c) =>
-    add(tIn >= 0 && !c.paga && c.vencimento < t ? t : c.vencimento, -Number(c.valor), c.paga, 's'),
-  );
-  S.gastos.forEach((g) => {
-    if (!lk.has(g.id) && !g.cartao_id) add(g.data, -Number(g.valor), true, 's');
+  const transactions = [
+    ...S.rec.map((r) => ({ d: r.vencimento, v: Number(r.valor), done: r.recebida, k: 'e' })),
+    ...S.contas.map((c) => ({ d: c.vencimento, v: -Number(c.valor), done: c.paga, k: 's' })),
+    ...S.gastos
+      .filter((g) => !lk.has(g.id) && !g.cartao_id)
+      .map((g) => ({ d: g.data, v: -Number(g.valor), done: true, k: 's' })),
+  ];
+  const history = lastSixMonths(mk).map((month) => {
+    const events = transactions.flatMap((item) => {
+      if (!item.d) return [];
+      const d = month === currentMonth && !item.done && item.d < t ? t : item.d;
+      return fm(d) === month ? [{ ...item, d }] : [];
+    });
+    const totals = { eD: 0, eP: 0, sD: 0, sP: 0 };
+    for (const { v, done, k } of events) {
+      totals[k + (done ? 'D' : 'P')] += Math.abs(v);
+    }
+    const { eD, eP, sD, sP } = totals;
+    return { events, eD, eP, sD, sP, prev: eD + eP - sD - sP, real: eD - sD };
   });
-  const sm = (f) => ev.filter(f).reduce((s, e) => s + Math.abs(e.v), 0),
-    eD = sm((e) => e.k === 'e' && e.done),
-    eP = sm((e) => e.k === 'e' && !e.done),
-    sD = sm((e) => e.k === 's' && e.done),
-    sP = sm((e) => e.k === 's' && !e.done),
-    ent = eD + eP,
-    sai = sD + sP,
-    prev = ent - sai,
-    real = eD - sD,
-    col = (v) => (v >= 0 ? 'var(--grn)' : 'var(--red)'),
-    late = tIn >= 0 ? S.contas.filter((c) => !c.paga && c.vencimento < t).length : 0;
+  const { events, eD, eP, sD, sP, prev, real } = history.at(-1);
+  const ent = eD + eP;
+  const sai = sD + sP;
+  const col = (v) => (v >= 0 ? 'var(--grn)' : 'var(--red)');
   let entries = 0;
   let exits = 0;
   const rows = days.map((id, i) => {
-    for (const event of ev) {
-      if (event.i !== i) continue;
+    for (const event of events) {
+      if (event.d !== id) continue;
       if (event.k === 'e') entries += event.v;
       else exits -= event.v;
     }
@@ -679,7 +676,7 @@ function saldo(mk) {
   });
   const selected = S.sd && days.includes(S.sd) ? days.indexOf(S.sd) : ti;
   const period = dv > 1
-    ? fd(days[0]).slice(0, 5) + ' a ' + fd(days[N - 1]).slice(0, 5)
+    ? fd(days[0]).slice(0, 5) + ' a ' + fd(days.at(-1)).slice(0, 5)
     : new Date(y, mo - 1, 1).toLocaleDateString('pt-BR', { month: 'long' });
   const maxFlow = Math.max(1, ent, sai);
   const chart = trendMarkup({
@@ -700,7 +697,13 @@ function saldo(mk) {
     historyEnd: tIn < 0 && t < days[0] ? -1 : ti,
     footer: `<div class='trend-flow'><div class='fb'><span>Entradas previstas</span><div class='tr'><i style='width:${(ent / maxFlow) * 100}%;background:var(--grn)'></i></div><b>${brl(ent)}</b></div><div class='fb'><span>Saídas previstas</span><div class='tr'><i style='width:${(sai / maxFlow) * 100}%;background:var(--red)'></i></div><b>${brl(sai)}</b></div></div>`,
   });
-  const cards = `<div class='cards'>${card('A receber', brl(eP), 'var(--grn)', 'down', '', 'Já recebido ' + brl(eD), 'dashboard-month')}${card('A pagar (previsto)', brl(sP), 'var(--amb)', 'receipt', '', 'Já pago ' + brl(sD) + (late ? ' · inclui ' + late + ' atrasada' + (late > 1 ? 's' : '') : ''), 'dashboard-month')}${card('Saldo previsto', brl(prev), col(prev), 'wallet', prev < 0 ? 'hot' : '', prev >= 0 ? 'Vai sobrar no fim do período' : 'Vai faltar no fim do período', 'dashboard-month')}${card('Saldo realizado', brl(real), col(real), 'clock', '', 'Recebido − pago', 'dashboard-month')}</div>`;
+  const performance = (metric) => kpiTrend('balance-' + metric, history.map((month) => month[metric]), brl);
+  const cards = `<div class='cards'>
+    ${card('A receber', brl(eP), 'var(--grn)', 'down', '', performance('eP'), 'dashboard-month')}
+    ${card('A pagar (previsto)', brl(sP), 'var(--amb)', 'receipt', '', performance('sP'), 'dashboard-month')}
+    ${card('Saldo previsto', brl(prev), col(prev), 'wallet', prev < 0 ? 'hot' : '', performance('prev'), 'dashboard-month')}
+    ${card('Saldo realizado', brl(real), col(real), 'clock', '', performance('real'), 'dashboard-month')}
+  </div>`;
   return { cards, chart };
 }
 function pie(cs, PAL, sk, act, nm) {
@@ -814,35 +817,35 @@ function dash() {
           v: Number(r.valor),
           done: r.recebida,
           n: r.nome,
-        })),
-      gR = {},
-      gP = {},
-      eT = {};
-    B.forEach((k) => {
-      gR[k] = 0;
-      gP[k] = 0;
-      eT[k] = 0;
-    });
-    gn.forEach((x) => {
-      if (x.k in gR) {
-        if (x.done) gR[x.k] += x.v;
-        else gP[x.k] += x.v;
-      }
-    });
-    ex.forEach((x) => {
-      if (x.k in eT) eT[x.k] += x.v;
-    });
+        }));
+    const emptyMonth = { received: 0, pending: 0, expenses: 0 };
+    const monthly = new Map();
+    const addAmount = (month, field, value) => {
+      if (!monthly.has(month)) monthly.set(month, { ...emptyMonth });
+      monthly.get(month)[field] += value;
+    };
+    for (const gain of gn) addAmount(gain.k, gain.done ? 'received' : 'pending', gain.v);
+    for (const expense of ex) addAmount(expense.k, 'expenses', expense.v);
+    const valuesFor = (month) => monthly.get(month) || emptyMonth;
+    const result = ({ received, expenses }) => received - expenses;
+    const history = lastSixMonths(sel).map(valuesFor);
+    const newest = [...monthly]
+      .filter(([, month]) => month.received || month.expenses)
+      .map(([month]) => month)
+      .sort()
+      .at(-1) || cur0;
+    const accumulatedMonths = lastSixMonths(newest);
+    let running = 0;
+    for (const [month, values] of monthly) {
+      if (month < accumulatedMonths[0]) running += result(values);
+    }
+    const accumulated = accumulatedMonths.map((month) => (running += result(valuesFor(month))));
+    const acc = accumulated.at(-1);
     const tot = (a, f) => a.filter(f).reduce((s, x) => s + x.v, 0),
       sGn = gn.filter((x) => x.k === sel),
       sEx = ex.filter((x) => x.k === sel),
-      sGR = tot(sGn, (x) => x.done),
-      sGP = tot(sGn, (x) => !x.done),
-      sET = tot(sEx, () => true),
-      sEQ = tot(sEx, (x) => !x.p),
-      aG = tot(gn, (x) => x.done),
-      aE = tot(ex, () => true),
-      res = sGR - sET,
-      acc = aG - aE,
+      { received: sGR, pending: sGP, expenses: sET } = valuesFor(sel),
+      res = result(valuesFor(sel)),
       col = (v) => (v >= 0 ? 'var(--grn)' : 'var(--red)');
     const motoTrend = trendMarkup({
       key: 'moto',
@@ -855,15 +858,18 @@ function dash() {
         { label: 'Gastos', tone: 'red', projected: true },
         { label: 'Resultado', tone: 'blue', projected: true },
       ],
-      rows: B.map((k) => ({
-        id: k,
-        label: lab(k),
-        caption: lab(k) + (k > cur0 ? ' · Previsto' : ''),
-        values: [gR[k], eT[k], gR[k] - eT[k]],
-        note: gP[k]
-          ? 'A receber ' + brl(gP[k]) + ' · Resultado se receber ' + brl(gR[k] + gP[k] - eT[k])
-          : '',
-      })),
+      rows: B.map((k) => {
+        const month = valuesFor(k);
+        return {
+          id: k,
+          label: lab(k),
+          caption: lab(k) + (k > cur0 ? ' · Previsto' : ''),
+          values: [month.received, month.expenses, result(month)],
+          note: month.pending
+            ? 'A receber ' + brl(month.pending) + ' · Resultado se receber ' + brl(result(month) + month.pending)
+            : '',
+        };
+      }),
       selected: selectedPeriod,
       format: brl,
       historyEnd: lastActualPeriod,
@@ -891,7 +897,12 @@ function dash() {
         `<div class='row'><div class='t'>${esc(x.n)}<small>${fd(x.d)}${x.p ? '' : ' · a pagar'}</small></div><b style='color:var(--red)'>${brl(x.v)}</b></div>`;
     return (
       head('Resultado da Moto', 'Ganhos (99 e Uber) × gastos da categoria Moto', tabs + msel) +
-      `<div class='cards'>${card('Ganhos · ' + lab(sel), brl(sGR), 'var(--grn)', 'down', '', 'A receber ' + brl(sGP), 'dashboard-month')}${card('Gastos da moto', brl(sET), 'var(--red)', 'receipt', '', 'A pagar ' + brl(sEQ), 'dashboard-month')}${card('Resultado', brl(res), col(res), 'wallet', res < 0 ? 'hot' : '', 'Com o que falta receber: ' + brl(sGR + sGP - sET), 'dashboard-month')}${card('Acumulado', brl(acc), col(acc), 'bar', '', 'Ganhos ' + brl(aG) + ' · Gastos ' + brl(aE))}</div>` +
+      `<div class='cards'>
+        ${card('Ganhos · ' + lab(sel), brl(sGR), 'var(--grn)', 'down', '', kpiTrend('moto-received', history.map((month) => month.received), brl), 'dashboard-month')}
+        ${card('Gastos da moto', brl(sET), 'var(--red)', 'receipt', '', kpiTrend('moto-expenses', history.map((month) => month.expenses), brl), 'dashboard-month')}
+        ${card('Resultado', brl(res), col(res), 'wallet', res < 0 ? 'hot' : '', kpiTrend('moto-result', history.map(result), brl), 'dashboard-month')}
+        ${card('Acumulado', brl(acc), col(acc), 'bar', '', kpiTrend('moto-accumulated', accumulated, brl))}
+      </div>` +
       motoTrend +
       sec(
         'Gastos por tipo · ' + lab(sel),
