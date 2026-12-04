@@ -745,7 +745,6 @@ function dash() {
       .filter((g) => !lk.has(g.id) && !g.cartao_id)
       .map((g) => ({
         d: g.data,
-        weekDate: g.data,
         k: bk(g.data, 0),
         v: Number(g.valor),
         p: 1,
@@ -760,7 +759,6 @@ function dash() {
       return k.length
         ? k.map((i) => ({
             d: i.data || c.vencimento,
-            weekDate: c.vencimento,
             k: kk,
             v: Number(i.valor),
             p,
@@ -768,7 +766,7 @@ function dash() {
             rc: i.categoria || '',
             n: i.descricao,
           }))
-        : [{ d: c.vencimento, weekDate: c.vencimento, k: kk, v: Number(c.valor), p, c: 'Contas', rc: '', n: c.nome }];
+        : [{ d: c.vencimento, k: kk, v: Number(c.valor), p, c: 'Contas', rc: '', n: c.nome }];
     }),
   ];
   const cur0 = fm(t),
@@ -894,7 +892,17 @@ function dash() {
       weeks.set(week, { ...emptyMonth });
     }
     for (const gain of sGn) addWeek(gain.d, gain.done ? 'received' : 'pending', gain.v);
-    for (const expense of sEx) addWeek(expense.weekDate, 'expenses', expense.v);
+    // A compra pode aparecer nos gastos e como item de uma fatura. Conte-a pela origem.
+    for (const expense of S.gastos) {
+      if (expense.data && fm(expense.data) === sel && isM(expense.categoria)) {
+        addWeek(expense.data, 'expenses', Number(expense.valor));
+      }
+    }
+    for (const item of S.ci) {
+      if (!item.gasto_id && item.data && fm(item.data) === sel && isM(item.categoria)) {
+        addWeek(item.data, 'expenses', Number(item.valor));
+      }
+    }
     const weekRows = [...weeks.keys()].sort().map((week) => {
       const values = weeks.get(week);
       const end = shift(week, 6);
@@ -920,7 +928,7 @@ function dash() {
     const weeklyMotoTrend = trendMarkup({
       key: 'motoWeek',
       title: 'Ganhos × gastos por semana',
-      period: lab(sel) + ' · semanas de segunda a domingo',
+      period: lab(sel) + ' · semanas de segunda a domingo · gastos pela data da compra',
       width: trendWidth(),
       picker: 'Semana',
       series: [
