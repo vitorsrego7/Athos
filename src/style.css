@@ -1,46 +1,48 @@
 :root {
   color-scheme: dark;
-  --bg: #060c18;
-  --sb: #081222;
-  --card: #0c172b;
-  --bd: #1e3251;
-  --tx: #e6edf9;
-  --mut: #9cabca;
-  --pri: #5d8bdc;
-  --pt: #79a2e8;
-  --on: #091425;
-  --red: #e98190;
-  --grn: #58c39e;
+  --bg: #030807;
+  --sb: #071817;
+  --card: #09201f;
+  --bd: #24504a;
+  --tx: #f2fff7;
+  --mut: #a0bcb2;
+  --pri: #19ff72;
+  --pt: #b6ffce;
+  --on: #061c13;
+  --red: #f17d87;
+  --grn: #19ff72;
   --amb: #fbbf24;
-  --pur: #a78bfa;
-  --hv: #142645;
-  --ambient: #193d782b;
-  --surface-top: #152b544d;
-  --shadow: 0 14px 36px #02061150;
-  --nav-active: #254d8c4d;
-  --trend-line: #5888da;
+  --pur: #7bdcc1;
+  --hv: #12342e;
+  --ambient: #0b624646;
+  --backdrop-end: #033437;
+  --surface-top: #1c58454d;
+  --shadow: 0 14px 36px #000a0866;
+  --nav-active: #19ff7221;
+  --trend-line: #b6ffce;
 }
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #f2f5fb;
+  --bg: #f1f8f3;
   --sb: #fff;
   --card: #fff;
-  --bd: #d6dfee;
-  --tx: #0d1b2a;
-  --mut: #51667b;
-  --pri: #214a99;
-  --pt: #214a99;
+  --bd: #cde1d6;
+  --tx: #102920;
+  --mut: #46665a;
+  --pri: #14734c;
+  --pt: #136345;
   --on: #fff;
   --red: #c4263a;
   --grn: #0c7a54;
   --amb: #955a06;
-  --pur: #6740d1;
-  --hv: #e9f2fa;
-  --ambient: #b8d1f749;
-  --surface-top: #f1f6ffbb;
-  --shadow: 0 10px 26px #1c3b6c0a;
-  --nav-active: #245ac415;
-  --trend-line: #234a9b;
+  --pur: #276f70;
+  --hv: #e6f4ec;
+  --ambient: #a3e6b65c;
+  --backdrop-end: #e7f4ee;
+  --surface-top: #effaf2bb;
+  --shadow: 0 10px 26px #194a360f;
+  --nav-active: #14865317;
+  --trend-line: #27766c;
 }
 * {
   box-sizing: border-box;
@@ -48,7 +50,7 @@
 body {
   margin: 0;
   background: radial-gradient(ellipse 56rem 24rem at 70% 0, var(--ambient), transparent),
-    var(--bg);
+    linear-gradient(133deg, var(--bg), var(--backdrop-end)) fixed;
   color: var(--tx);
   font:
     14px/1.5 system-ui,
@@ -1070,9 +1072,23 @@ form.f {
 }
 .trend-reads {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--trend-series-count, 3), minmax(0, 1fr));
   margin-top: 13px;
   border-block: 1px solid var(--bd);
+}
+.weekly-peaks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bd);
+  color: var(--mut);
+  font-size: 12px;
+}
+.weekly-peaks strong {
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
 }
 .trend [data-tone='blue'] {
   --series-color: var(--trend-line);

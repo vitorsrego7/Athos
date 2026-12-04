@@ -42,10 +42,16 @@ export function trendMarkup({
   );
   const grid = (high === low ? [0] : low < 0 ? [low, 0, high] : [0, high / 2, high])
     .filter((value, i, all) => all.indexOf(value) === i)
-    .map(
-      (value) =>
-        `<path class='trend-grid${value === 0 ? ' trend-zero' : ''}' d='M${left} ${y(value)}H${right}'/><text class='tx' x='${left - 6}' y='${y(value) + 4}' text-anchor='end'>${axisAmount(value)}</text>`,
-    )
+    .map((value) => {
+      const isZero = value === 0;
+      const position = y(value);
+      const hideLabel =
+        isZero &&
+        low < 0 &&
+        high > 0 &&
+        Math.min(Math.abs(position - y(low)), Math.abs(position - y(high))) < 13;
+      return `<path class='trend-grid${isZero ? ' trend-zero' : ''}' d='M${left} ${position}H${right}'/>${hideLabel ? '' : `<text class='tx' x='${left - 6}' y='${position + 4}' text-anchor='end'>${axisAmount(value)}</text>`}`;
+    })
     .join('');
   const tickStep = Math.ceil(last / (width < 440 ? 4 : 7));
   const ticks = rows
@@ -102,7 +108,7 @@ export function trendMarkup({
       <div><h3 id='${id}-title'>${title}</h3><p class='trend-period'>${period}</p></div>
       <div class='trend-picker'><span aria-hidden='true'>${picker}</span><select data-date-filter='${id}' aria-label='Filtrar ${picker.toLowerCase()}' aria-describedby='${id}-details'>${options}</select></div>
     </header>
-    <div class='trend-reads' role='group' aria-label='Destacar série do gráfico'>${reads}</div>
+    <div class='trend-reads' style='--trend-series-count:${series.length}' role='group' aria-label='Destacar série do gráfico'>${reads}</div>
     <div class='trend-plot' aria-hidden='true'>
       <div class='trend-sample'><span class='trend-date'>${current.caption || current.label}</span>${hasNotes ? `<span class='trend-note'>${note}</span>` : ''}</div>
       <svg class='chart' viewBox='0 0 ${width} ${height}'>

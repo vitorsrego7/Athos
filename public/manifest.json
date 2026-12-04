@@ -3,8 +3,8 @@
   "short_name": "Athos",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#060c18",
-  "theme_color": "#060c18",
+  "background_color": "#030807",
+  "theme_color": "#030807",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]

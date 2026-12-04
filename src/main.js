@@ -77,6 +77,7 @@ const S = {
   dw: null,
   cfg: false,
   mcat: null,
+  motoWeek: null,
   acts: [],
   contas: [],
   gastos: [],
@@ -744,6 +745,7 @@ function dash() {
       .filter((g) => !lk.has(g.id) && !g.cartao_id)
       .map((g) => ({
         d: g.data,
+        weekDate: g.data,
         k: bk(g.data, 0),
         v: Number(g.valor),
         p: 1,
@@ -758,6 +760,7 @@ function dash() {
       return k.length
         ? k.map((i) => ({
             d: i.data || c.vencimento,
+            weekDate: c.vencimento,
             k: kk,
             v: Number(i.valor),
             p,
@@ -765,7 +768,7 @@ function dash() {
             rc: i.categoria || '',
             n: i.descricao,
           }))
-        : [{ d: c.vencimento, k: kk, v: Number(c.valor), p, c: 'Contas', rc: '', n: c.nome }];
+        : [{ d: c.vencimento, weekDate: c.vencimento, k: kk, v: Number(c.valor), p, c: 'Contas', rc: '', n: c.nome }];
     }),
   ];
   const cur0 = fm(t),
@@ -787,8 +790,8 @@ function dash() {
     selectedPeriod = Math.max(0, B.indexOf(sel)),
     lastActualPeriod = m ? B.filter((k) => k <= cur0).length - 1 : N - 1;
   const PAL = dk()
-    ? ['#4476c8', '#8a77c5', '#d5a548', '#58ac91', '#cc6f7f', '#3f9ca4', '#c074a4', '#8797b7']
-    : ['#0569AB', '#6740d1', '#b7791f', '#0c7a54', '#c4263a', '#0f766e', '#be185d', '#475569'];
+    ? ['#19ff72', '#b6ffce', '#4ca99e', '#d5b75e', '#d64550', '#61c9dc', '#bc9ce5', '#a5bcb7']
+    : ['#14795a', '#33754b', '#177c78', '#91670d', '#b83747', '#1b7487', '#714897', '#536b68'];
   const dashMonth = m ? sel : S.balanceMonth || cur0;
   const months = Array.from({ length: 37 }, (_, i) => addMK(cur0, i - 12));
   if (!months.includes(dashMonth)) months.push(dashMonth);
@@ -874,6 +877,62 @@ function dash() {
       format: brl,
       historyEnd: lastActualPeriod,
     });
+    const shift = (date, days) => {
+      const d = new Date(date + 'T00:00');
+      d.setDate(d.getDate() + days);
+      return iso(d);
+    };
+    const monthStart = sel + '-' + p2(DV());
+    const monthEnd = shift(addM(monthStart, 1), -1);
+    const weeks = new Map();
+    const addWeek = (date, field, value) => {
+      const week = mon(date);
+      if (!weeks.has(week)) weeks.set(week, { ...emptyMonth });
+      weeks.get(week)[field] += value;
+    };
+    for (let week = mon(monthStart); week <= monthEnd; week = shift(week, 7)) {
+      weeks.set(week, { ...emptyMonth });
+    }
+    for (const gain of sGn) addWeek(gain.d, gain.done ? 'received' : 'pending', gain.v);
+    for (const expense of sEx) addWeek(expense.weekDate, 'expenses', expense.v);
+    const weekRows = [...weeks.keys()].sort().map((week) => {
+      const values = weeks.get(week);
+      const end = shift(week, 6);
+      return {
+        id: week,
+        label: fd(week).slice(0, 5),
+        caption: fd(week).slice(0, 5) + ' a ' + fd(end).slice(0, 5),
+        values: [values.received, values.expenses],
+        note: values.pending ? 'A receber ' + brl(values.pending) : '',
+      };
+    });
+    const currentWeek = mon(t);
+    const weekSelection = [S.motoWeek, currentWeek]
+      .map((week) => weekRows.findIndex((row) => row.id === week))
+      .find((index) => index >= 0) ?? Math.max(0, weekRows.findLastIndex((row) => row.values.some(Boolean)));
+    const peak = (index) => weekRows.reduce((best, row) => row.values[index] > best.values[index] ? row : best);
+    const peaks = ['Maior ganho', 'Maior gasto'].map((label, index) => {
+      const row = peak(index);
+      return row.values[index] > 0
+        ? `<span>${label} <strong>${brl(row.values[index])}</strong> · ${row.caption}</span>`
+        : '';
+    }).filter(Boolean).join('');
+    const weeklyMotoTrend = trendMarkup({
+      key: 'motoWeek',
+      title: 'Ganhos × gastos por semana',
+      period: lab(sel) + ' · semanas de segunda a domingo',
+      width: trendWidth(),
+      picker: 'Semana',
+      series: [
+        { label: 'Ganhos recebidos', tone: 'green' },
+        { label: 'Gastos lançados', tone: 'red', projected: true },
+      ],
+      rows: weekRows,
+      selected: weekSelection,
+      format: brl,
+      historyEnd: weekRows.filter((row) => row.id <= currentWeek).length - 1,
+      footer: peaks ? `<div class='weekly-peaks'>${peaks}</div>` : '',
+    });
     const dg = {};
     sEx.forEach((x) => {
       const n = String(x.n || 'Outros').trim() || 'Outros';
@@ -904,6 +963,7 @@ function dash() {
         ${card('Acumulado', brl(acc), col(acc), 'bar', '', kpiTrend('moto-accumulated', accumulated, brl))}
       </div>` +
       motoTrend +
+      weeklyMotoTrend +
       sec(
         'Gastos por tipo · ' + lab(sel),
         'var(--red)',
@@ -1612,6 +1672,10 @@ const H = {
     S.mcat = S.mcat === i ? null : i;
     render();
     if (S.mcat) $('[data-disclosure="section-moto-expenses"]').open = true;
+  },
+  motoWeek: (i) => {
+    S.motoWeek = i;
+    render();
   },
   ntf: () => {
     Notification.requestPermission().then(() => {
