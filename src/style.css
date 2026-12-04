@@ -1,56 +1,57 @@
 :root {
   color-scheme: dark;
-  --bg: #030807;
-  --sb: #071817;
-  --card: #09201f;
-  --bd: #24504a;
-  --tx: #f2fff7;
-  --mut: #a0bcb2;
-  --pri: #19ff72;
-  --pt: #b6ffce;
-  --on: #061c13;
-  --red: #f17d87;
-  --grn: #19ff72;
-  --amb: #fbbf24;
-  --pur: #7bdcc1;
-  --hv: #12342e;
-  --ambient: #0b624646;
-  --backdrop-end: #033437;
-  --surface-top: #1c58454d;
-  --shadow: 0 14px 36px #000a0866;
-  --nav-active: #19ff7221;
-  --trend-line: #b6ffce;
+  --bg: #0b0d10;
+  --sb: #0e1015;
+  --card: #14171d;
+  --bd: #222630;
+  --tx: #f4f6f9;
+  --mut: #9ca3af;
+  --pri: #2563eb;
+  --pt: #78a9ff;
+  --on: #ffffff;
+  --on-success: #0b0d10;
+  --red: #f87171;
+  --grn: #10b981;
+  --amb: #f97316;
+  --pur: #38bdf8;
+  --hv: #191d24;
+  --surface-top: #1e222b70;
+  --shadow: 0 4px 16px #00000073;
+  --float-shadow: 0 12px 30px -5px #000000a6;
+  --nav-active: #2563eb26;
+  --focus-halo: #2563eb40;
+  --accent-gradient: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  --accent-shadow: 0 4px 12px #2563eb59;
+  --trend-line: #3b82f6;
 }
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #f1f8f3;
-  --sb: #fff;
-  --card: #fff;
-  --bd: #cde1d6;
-  --tx: #102920;
-  --mut: #46665a;
-  --pri: #14734c;
-  --pt: #136345;
-  --on: #fff;
-  --red: #c4263a;
-  --grn: #0c7a54;
-  --amb: #955a06;
-  --pur: #276f70;
-  --hv: #e6f4ec;
-  --ambient: #a3e6b65c;
-  --backdrop-end: #e7f4ee;
-  --surface-top: #effaf2bb;
-  --shadow: 0 10px 26px #194a360f;
-  --nav-active: #14865317;
-  --trend-line: #27766c;
+  --bg: #f4f6f9;
+  --sb: #ffffff;
+  --card: #ffffff;
+  --bd: #e5e7eb;
+  --tx: #0b0d10;
+  --mut: #4b5563;
+  --pt: #1d4ed8;
+  --red: #b91c1c;
+  --grn: #047857;
+  --on-success: #ffffff;
+  --amb: #a3410c;
+  --pur: #036985;
+  --hv: #f8fafc;
+  --surface-top: #f8fafc99;
+  --shadow: 0 4px 12px #0000000f;
+  --float-shadow: 0 12px 28px -4px #0000001f;
+  --nav-active: #2563eb14;
+  --focus-halo: #2563eb26;
+  --trend-line: #2563eb;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: radial-gradient(ellipse 56rem 24rem at 70% 0, var(--ambient), transparent),
-    linear-gradient(133deg, var(--bg), var(--backdrop-end)) fixed;
+  background: var(--bg);
   color: var(--tx);
   font:
     14px/1.5 system-ui,
@@ -72,6 +73,11 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--pri);
   outline-offset: 2px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus-halo);
 }
 svg.i {
   flex: none;
@@ -127,7 +133,8 @@ aside {
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: var(--pt);
+  background: var(--accent-gradient);
+  box-shadow: var(--accent-shadow);
   color: var(--on);
   align-items: center;
   justify-content: center;
@@ -158,8 +165,9 @@ aside {
   color: var(--tx);
 }
 .ni.on {
-  background: var(--nav-active);
-  color: var(--pt);
+  background: var(--pri);
+  color: var(--on);
+  box-shadow: var(--accent-shadow);
   font-weight: 650;
 }
 main {
@@ -225,7 +233,7 @@ main {
   min-width: 18px;
   height: 18px;
   border-radius: 9px;
-  background: var(--red);
+  background: #b91c1c;
   color: var(--on);
   font-size: 10px;
   font-weight: 700;
@@ -260,7 +268,7 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: var(--pt);
+  background: var(--pri);
   border: 0;
   color: var(--on);
   border-radius: 10px;
@@ -285,6 +293,7 @@ main {
   border: 1px solid var(--bd);
   border-radius: 16px;
   padding: 13px 14px;
+  box-shadow: var(--shadow);
 }
 .c.hot {
   border-color: var(--red);
@@ -577,7 +586,7 @@ main {
 .ck.on {
   background: var(--grn);
   border-color: var(--grn);
-  color: #fff;
+  color: var(--on-success);
 }
 .x {
   background: none;
@@ -705,7 +714,7 @@ form.f {
   border-radius: 12px;
   background: var(--sb);
   color: var(--tx);
-  box-shadow: var(--shadow);
+  box-shadow: var(--float-shadow);
 }
 .date-option {
   display: flex;
@@ -1295,6 +1304,7 @@ form.f {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(3px);
   z-index: 20;
   display: flex;
   justify-content: flex-end;
@@ -1406,12 +1416,17 @@ form.f {
   height: 52px;
   border-radius: 50%;
   border: 0;
-  background: var(--pt);
+  background: var(--accent-gradient);
   color: var(--on);
   display: grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--accent-shadow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body, .c, .sec, .ni, .btn, .date-filter, .fab {
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
 }
 .mc {
   position: fixed;

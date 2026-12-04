@@ -790,8 +790,8 @@ function dash() {
     selectedPeriod = Math.max(0, B.indexOf(sel)),
     lastActualPeriod = m ? B.filter((k) => k <= cur0).length - 1 : N - 1;
   const PAL = dk()
-    ? ['#19ff72', '#b6ffce', '#4ca99e', '#d5b75e', '#d64550', '#61c9dc', '#bc9ce5', '#a5bcb7']
-    : ['#14795a', '#33754b', '#177c78', '#91670d', '#b83747', '#1b7487', '#714897', '#536b68'];
+    ? ['#3b82f6', '#10b981', '#8b5cf6', '#38bdf8', '#f97316', '#db2777', '#84cc16', '#818cf8']
+    : ['#2563eb', '#0d9488', '#7c3aed', '#0284c7', '#c2410c', '#db2777', '#4d7c0f', '#4f46e5'];
   const dashMonth = m ? sel : S.balanceMonth || cur0;
   const months = Array.from({ length: 37 }, (_, i) => addMK(cur0, i - 12));
   if (!months.includes(dashMonth)) months.push(dashMonth);
