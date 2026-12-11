@@ -1451,6 +1451,64 @@ form.f {
   border-bottom: 1px solid var(--bd);
   font-weight: 600;
 }
+.calculator-fab {
+  right: 84px;
+}
+.calculator-panel {
+  width: min(300px, calc(100vw - 24px));
+}
+.calculator-panel[hidden] {
+  display: none;
+}
+.calculator-panel .mh {
+  flex: none;
+}
+.calculator-close {
+  margin-inline-start: auto;
+}
+.calculator-body {
+  overflow: auto;
+  padding: 12px;
+}
+.calculator-result {
+  display: block;
+  min-height: 50px;
+  margin-bottom: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  background: var(--card);
+  text-align: right;
+  font-size: clamp(18px, 6vw, 25px);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.calculator-keys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.calculator-keys button {
+  min-height: 42px;
+  border: 1px solid var(--bd);
+  border-radius: 9px;
+  background: var(--card);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.calculator-keys button:hover {
+  background: var(--hv);
+}
+.calculator-keys [data-calc-key='0'] {
+  grid-column: span 2;
+}
+.calculator-keys [data-calc-key='='] {
+  background: var(--pri);
+  color: var(--on);
+}
+.calculator-keys [data-calc-key='=']:hover {
+  background: var(--accent-gradient);
+}
 .mc .ml {
   overflow: auto;
   padding: 6px 12px;
@@ -1549,6 +1607,9 @@ form.f {
     bottom: calc(74px + env(safe-area-inset-bottom, 0px));
     width: 48px;
     height: 48px;
+  }
+  .calculator-fab {
+    right: 72px;
   }
   .mc {
     right: 12px;

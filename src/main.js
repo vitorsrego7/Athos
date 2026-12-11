@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import './style.css';
+import { createCalculator } from './calculator.js';
 import { kpiTrend } from './kpi-trend.js';
 import { closeDateFilter, focusDateFilter, mountDateFilters } from './date-filter.js';
 import { mountTrends, trendMarkup } from './trend.js';
@@ -181,6 +182,7 @@ const P = {
   bar: `<path d='M3 3v18h18'/><path d='M18 17V9M13 17V5M8 17v-3'/>`,
   receipt: `<path d='M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z'/><path d='M8 8h8M8 12h8M8 16h5'/>`,
   card: `<rect x='2' y='5' width='20' height='14' rx='2'/><path d='M2 10h20'/>`,
+  calculator: `<rect x='5' y='2' width='14' height='20' rx='2'/><path d='M8 7h8M8 12h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1'/>`,
   out: `<path d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/>`,
   plus: `<path d='M12 5v14M5 12h14'/>`,
   trash: `<path d='M3 6h18M19 6l-1 14H6L5 6M8 6V4h8v2'/>`,
@@ -1291,6 +1293,7 @@ const V = {
 };
 const authV = () =>
   `<form class='au' data-f='auth'><div class='logo'><em>${ic('tick', 18)}</em>Athos</div><input name='email' type='email' placeholder='E-mail' required><input name='senha' type='password' placeholder='Senha (mín. 6)' minlength='6' required><button class='btn' value='in'>Entrar</button><button class='btn g' value='up'>Criar conta</button></form>`;
+let calculator;
 function render() {
   const app = $('#app');
   const openFilter = closeDateFilter();
@@ -1308,6 +1311,18 @@ function render() {
   app.innerHTML = S.user
     ? `<div class='shell'><aside><div class='logo'><em>${ic('tick', 18)}</em>Athos</div>${nav()}</aside><main>${V[S.view]()}</main></div><nav class='bot'>${bnav()}</nav>${S.det ? drawer() : ''}${S.pd ? pdrawer() : ''}${mchat()}`
     : authV();
+  if (S.user && !calculator) {
+    calculator = createCalculator(ic, () => {
+      if (S.mn) {
+        S.mn = false;
+        render();
+      }
+    });
+    document.body.append(calculator.element);
+  } else if (!S.user && calculator) {
+    calculator.element.remove();
+    calculator = undefined;
+  }
   for (const details of app.querySelectorAll('details[data-disclosure]')) {
     details.open = openSections.has(details.dataset.disclosure);
   }
@@ -1663,6 +1678,7 @@ const H = {
   },
   mn: () => {
     S.mn = !S.mn;
+    if (S.mn) calculator?.close();
     S.mf = S.mn;
     render();
   },
