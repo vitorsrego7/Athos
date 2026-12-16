@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import './style.css';
 import './activities.css';
 import { createCalculator } from './calculator.js';
-import { comparisonMarkup } from './comparison.js';
+import { comparisonMarkup, mountComparisons } from './comparison.js';
 import { kpiTrend } from './kpi-trend.js';
 import { closeDateFilter, focusDateFilter, mountDateFilters } from './date-filter.js';
 import { mountTrends, trendMarkup } from './trend.js';
@@ -78,9 +78,10 @@ const S = {
   dw: null,
   cfg: false,
   mcat: null,
-  motoWeek: null,
   motoCompareMode: 'month',
-  motoCompare: { month: {}, week: {} },
+  motoHorizon: { month: 6, week: 8 },
+  motoPlatformMetric: 'received',
+  motoColumns: {},
   acts: [],
   contas: [],
   gastos: [],
@@ -950,21 +951,27 @@ function dash() {
     const monthStart = sel + '-' + p2(DV());
     const monthEnd = shift(addM(monthStart, 1), -1);
     const weeks = new Map();
-    const addWeek = (date, field, value) => {
+    const weeklyHistory = new Map();
+    const addWeek = (target, date, field, value) => {
       const week = mon(date);
-      if (!weeks.has(week)) weeks.set(week, { ...emptyMonth });
-      weeks.get(week)[field] += value;
+      if (!target.has(week)) target.set(week, { ...emptyMonth });
+      target.get(week)[field] += value;
     };
     for (let week = mon(monthStart); week <= monthEnd; week = shift(week, 7)) {
       weeks.set(week, { ...emptyMonth });
     }
-    for (const gain of sGn) addWeek(gain.d, gain.done ? 'received' : 'pending', gain.v);
+    for (const gain of gn) {
+      const field = gain.done ? 'received' : 'pending';
+      addWeek(weeklyHistory, gain.d, field, gain.v);
+      if (gain.k === sel) addWeek(weeks, gain.d, field, gain.v);
+    }
     const purchasesByMonth = new Map();
     const addPurchase = (date, amount) => {
       const month = fm(date);
       const value = Number(amount);
       purchasesByMonth.set(month, (purchasesByMonth.get(month) || 0) + value);
-      if (month === sel) addWeek(date, 'expenses', value);
+      addWeek(weeklyHistory, date, 'expenses', value);
+      if (month === sel) addWeek(weeks, date, 'expenses', value);
     };
     // A compra pode aparecer nos gastos e como item de uma fatura. Conte-a pela origem.
     for (const expense of S.gastos) {
@@ -977,21 +984,21 @@ function dash() {
         addPurchase(item.data, item.valor);
       }
     }
-    const weekRows = [...weeks.keys()].sort().map((week) => {
-      const values = weeks.get(week);
-      const end = shift(week, 6);
+    const weekRow = (week, values) => {
+      const end = fd(shift(week, 6));
       return {
         id: week,
         label: fd(week).slice(0, 5),
-        caption: fd(week).slice(0, 5) + ' a ' + fd(end).slice(0, 5),
+        caption: fd(week).slice(0, 5) + ' a ' + end,
         values: [values.received, values.expenses],
         note: values.pending ? 'A receber ' + brl(values.pending) : '',
       };
-    });
+    };
+    const weekRows = [...weeks].map(([week, values]) => weekRow(week, values));
     const currentWeek = mon(t);
-    const weekSelection = [S.motoWeek, currentWeek]
-      .map((week) => weekRows.findIndex((row) => row.id === week))
-      .find((index) => index >= 0) ?? Math.max(0, weekRows.findLastIndex((row) => row.values.some(Boolean)));
+    const weekSelection = weekRows.find((row) => row.id === S.motoColumns.weekly)
+      || weekRows.find((row) => row.id === currentWeek)
+      || weekRows.findLast((row) => row.values.some(Boolean)) || weekRows[0];
     const peak = (index) => weekRows.reduce((best, row) => row.values[index] > best.values[index] ? row : best);
     const peaks = ['Maior ganho', 'Maior gasto'].map((label, index) => {
       const row = peak(index);
@@ -999,73 +1006,78 @@ function dash() {
         ? `<span>${label} <strong>${brl(row.values[index])}</strong> · ${row.caption}</span>`
         : '';
     }).filter(Boolean).join('');
-    const weeklyMotoTrend = trendMarkup({
-      key: 'motoWeek',
+    const weeklySeries = [
+      { label: 'Ganhos recebidos', tone: 'green' },
+      { label: 'Gastos lançados', tone: 'red' },
+    ];
+    const weeklyMotoTrend = comparisonMarkup({
+      key: 'weekly',
       title: 'Ganhos × gastos por semana',
-      period: lab(sel) + ' · semanas de segunda a domingo · gastos pela data da compra',
-      width: trendWidth(),
-      picker: 'Semana',
-      series: [
-        { label: 'Ganhos recebidos', tone: 'green' },
-        { label: 'Gastos lançados', tone: 'red', projected: true },
-      ],
+      subtitle: lab(sel) + ' · recorte do mês financeiro · gastos pela data da compra',
+      series: weeklySeries,
       rows: weekRows,
-      selected: weekSelection,
+      selected: weekSelection.id,
       format: brl,
-      historyEnd: weekRows.filter((row) => row.id <= currentWeek).length - 1,
       footer: peaks ? `<div class='weekly-peaks'>${peaks}</div>` : '',
     });
-    const weeklyComparison = S.motoCompareMode === 'week';
-    const choices = weeklyComparison ? weekRows.map(({ id, caption, values }) => ({
-      id, label: caption, values,
-    })) : [...new Set([...months, ...monthly.keys(), ...purchasesByMonth.keys()])].sort().map((id) => ({
-      id, label: lab(id), values: [valuesFor(id).received, purchasesByMonth.get(id) || 0],
-    }));
-    const preferredIndex = weeklyComparison
-      ? Math.max(1, weekRows.findLastIndex((row) => row.id <= currentWeek))
-      : Math.max(1, choices.findIndex((choice) => choice.id === sel));
-    const [first, second] = ['first', 'second'].map((slot, i) =>
-      choices.find((choice) => choice.id === S.motoCompare[S.motoCompareMode][slot]) ||
-      choices[Math.max(0, preferredIndex - 1 + i)],
-    );
-    const comparisonSelect = (slot, choice, title) =>
-      `<select data-date-filter='moto-compare-${slot}' data-c='motoCompare' data-id='${slot}' title='${title}'>${choices.map(({ id, label }) => `<option value='${id}' ${id === choice.id ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
+    const mode = S.motoCompareMode;
+    const weeklyComparison = mode === 'week';
+    const horizon = S.motoHorizon[mode];
+    const lastWeek = sel === cur0 ? currentWeek : mon(monthEnd);
+    const periodRows = Array.from({ length: horizon }, (_, i) => {
+      const offset = i - horizon + 1;
+      if (weeklyComparison) {
+        const week = shift(lastWeek, 7 * offset);
+        return weekRow(week, weeklyHistory.get(week) || emptyMonth);
+      }
+      const month = addMK(sel, offset);
+      return {
+        id: month, label: lab(month), caption: lab(month),
+        values: [valuesFor(month).received, purchasesByMonth.get(month) || 0],
+      };
+    });
+    const range = periodRows[0].label + ' a ' + periodRows.at(-1).label;
+    const horizonOptions = weeklyComparison ? [8, 12] : [6, 12];
     const periodComparison = comparisonMarkup({
+      key: 'period',
       title: 'Comparativo por período',
-      subtitle: weeklyComparison
-        ? lab(sel) + ' · semanas do mês financeiro · gastos pela data do lançamento'
-        : 'Meses financeiros · gastos pela data do lançamento',
+      subtitle: range + (weeklyComparison ? ' · semanas de segunda a domingo' : ' · meses financeiros') + ' · gastos pela data da compra',
       controls: `<div class='comparison-controls'>
         <div class='seg' role='group' aria-label='Tipo de período'>
           <button type='button' data-a='motoCompareMode' data-v='month' aria-pressed='${!weeklyComparison}' class='${weeklyComparison ? '' : 'on'}'>Meses</button>
           <button type='button' data-a='motoCompareMode' data-v='week' aria-pressed='${weeklyComparison}' class='${weeklyComparison ? 'on' : ''}'>Semanas</button>
         </div>
-        ${comparisonSelect('first', first, 'Primeiro período')}
-        ${comparisonSelect('second', second, 'Segundo período')}
+        <select data-date-filter='moto-horizon' data-c='motoHorizon' title='Intervalo dos comparativos'>
+          ${horizonOptions.map((count) => `<option value='${count}' ${count === horizon ? 'selected' : ''}>${weeklyComparison ? 'Últimas ' + count + ' semanas' : 'Últimos ' + count + ' meses'}</option>`).join('')}
+        </select>
       </div>`,
-      labels: [first.label, second.label],
-      metrics: [
-        { label: 'Ganhos recebidos', values: [first.values[0], second.values[0]] },
-        { label: 'Gastos lançados', values: [first.values[1], second.values[1]] },
-        { label: 'Resultado', values: [first, second].map(({ values }) => values[0] - values[1]) },
-      ],
+      series: [...weeklySeries, { label: 'Resultado', tone: 'blue' }],
+      rows: periodRows.map((row) => ({
+        ...row, values: [...row.values, row.values[0] - row.values[1]], note: '',
+      })),
+      selected: S.motoColumns.period,
       format: brl,
     });
-    const platforms = { '99': { received: 0, pending: 0 }, Uber: { received: 0, pending: 0 } };
-    for (const gain of sGn) {
+    const platforms = new Map(periodRows.map(({ id }) => [id, [0, 0]]));
+    const platformMetric = S.motoPlatformMetric;
+    for (const gain of gn) {
+      if (Boolean(gain.done) !== (platformMetric === 'received')) continue;
+      const period = platforms.get(weeklyComparison ? mon(gain.d) : gain.k);
+      if (!period) continue;
       const is99 = /(?:^|[^\d])99(?!\d)/.test(gain.n);
       const isUber = /\buber/i.test(gain.n);
-      if (is99 === isUber) continue;
-      platforms[is99 ? '99' : 'Uber'][gain.done ? 'received' : 'pending'] += gain.v;
+      if (is99 !== isUber) period[is99 ? 0 : 1] += gain.v;
     }
     const platformComparison = comparisonMarkup({
+      key: 'platform',
       title: '99 × Uber',
-      subtitle: lab(sel) + ' · lançamentos identificados pelo nome',
-      labels: Object.keys(platforms),
-      metrics: [
-        { label: 'Recebido', values: Object.values(platforms).map((platform) => platform.received) },
-        { label: 'A receber', values: Object.values(platforms).map((platform) => platform.pending) },
-      ],
+      subtitle: range + ' · lançamentos identificados pelo nome',
+      controls: `<div class='seg' role='group' aria-label='Status dos recebimentos'>
+        ${[['received', 'Recebido'], ['pending', 'A receber']].map(([key, label]) => `<button type='button' data-a='motoPlatformMetric' data-v='${key}' aria-pressed='${key === platformMetric}' class='${key === platformMetric ? 'on' : ''}'>${label}</button>`).join('')}
+      </div>`,
+      series: [{ label: '99', tone: 'blue' }, { label: 'Uber', tone: 'green' }],
+      rows: periodRows.map(({ id, label, caption }) => ({ id, label, caption, values: platforms.get(id) })),
+      selected: S.motoColumns.platform,
       format: brl,
     });
     const dg = {};
@@ -1462,7 +1474,10 @@ function render() {
     details.open = openSections.has(details.dataset.disclosure);
   }
   mountWallet($('[data-wallet]'));
-  if (S.view === 'dash') mountTrends(app, previousTrends, (action, id) => H[action === 'moto' ? 'bk' : action](id));
+  if (S.view === 'dash') {
+    mountTrends(app, previousTrends, (action, id) => H[action === 'moto' ? 'bk' : action](id));
+    mountComparisons(app, (chart, period) => { S.motoColumns[chart] = period; });
+  }
   mountDateFilters(app, ic);
   if (kanbanScroll && $('.kan')) $('.kan').scrollLeft = kanbanScroll;
   if (openFilter) focusDateFilter(app, openFilter, { preventScroll: true })?.click();
@@ -1843,14 +1858,15 @@ const H = {
     render();
     if (S.mcat) $('[data-disclosure="section-moto-expenses"]').open = true;
   },
-  motoWeek: (i) => {
-    S.motoWeek = i;
-    render();
-  },
   motoCompareMode: (i, el) => {
     S.motoCompareMode = el.dataset.v;
     render();
     $(`[data-a='motoCompareMode'][data-v='${S.motoCompareMode}']`)?.focus({ preventScroll: true });
+  },
+  motoPlatformMetric: (i, el) => {
+    S.motoPlatformMetric = el.dataset.v;
+    render();
+    $(`[data-a='motoPlatformMetric'][data-v='${S.motoPlatformMetric}']`)?.focus({ preventScroll: true });
   },
   ntf: () => {
     Notification.requestPermission().then(() => {
@@ -2217,9 +2233,10 @@ const C = {
     render();
     focusDateFilter($('#app'), 'calendar-view-' + scope, { preventScroll: true });
   },
-  motoCompare: (slot, value) => {
-    S.motoCompare[S.motoCompareMode][slot] = value;
+  motoHorizon: (i, value) => {
+    S.motoHorizon[S.motoCompareMode] = Number(value);
     render();
+    focusDateFilter($('#app'), 'moto-horizon', { preventScroll: true });
   },
   f: (id, v, el) => {
     const k = el.dataset.k,

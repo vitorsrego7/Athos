@@ -1058,11 +1058,6 @@ form.f {
   padding: 16px;
   box-shadow: var(--shadow);
 }
-@media (min-width: 1150px) {
-  .moto-comparisons {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-}
 .comparison-head,
 .comparison-controls {
   display: flex;
@@ -1088,10 +1083,10 @@ form.f {
   list-style: none;
   font-size: 12px;
 }
-.comparison-tone-0 {
+.comparison-tone-blue {
   --comparison-color: var(--trend-line);
 }
-.comparison-tone-1 {
+.comparison-tone-green {
   --comparison-color: var(--grn);
 }
 .comparison-legend li::before {
@@ -1103,47 +1098,120 @@ form.f {
   border-radius: 50%;
   background: var(--comparison-color);
 }
-.comparison-metric + .comparison-metric {
-  margin-top: 10px;
+.comparison-tone-red {
+  --comparison-color: var(--red);
 }
-.comparison-metric h4 {
-  margin: 0 0 3px;
-  color: var(--mut);
-  font-size: 12px;
-  font-weight: 600;
-}
-.comparison-row {
+.comparison-chart {
+  --comparison-plot-height: 168px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(6.5rem, auto);
-  align-items: center;
-  gap: 8px;
-  min-height: 23px;
+  grid-template-columns: 36px minmax(0, 1fr);
+  margin-top: 16px;
 }
-.comparison-row strong {
-  text-align: right;
-  font-size: 12px;
+.comparison-axis {
+  position: relative;
+  height: var(--comparison-plot-height);
+  color: var(--mut);
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
-.comparison-track {
-  position: relative;
-  height: 9px;
-  border-radius: 4px;
-  background: var(--hv);
-}
-.comparison-track::before,
-.comparison-track i {
+.comparison-axis span {
   position: absolute;
-  inset-block: 0;
+  right: 7px;
+  transform: translateY(50%);
+  white-space: nowrap;
 }
-.comparison-track::before {
-  content: '';
-  left: var(--comparison-zero);
-  width: 1px;
-  background: var(--mut);
+.comparison-scroll {
+  overflow-x: auto;
 }
-.comparison-track i {
-  border-radius: inherit;
+.comparison-groups {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--comparison-groups), minmax(57px, 1fr));
+  min-width: calc(var(--comparison-groups) * 57px);
+}
+.comparison-grid {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: var(--comparison-plot-height);
+  pointer-events: none;
+}
+.comparison-grid i {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px dashed var(--bd);
+}
+.comparison-grid .comparison-zero {
+  border-top: 1px solid var(--mut);
+  opacity: .55;
+}
+.comparison-period {
+  z-index: 0;
+  display: grid;
+  grid-template-rows: var(--comparison-plot-height) 29px;
+  justify-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--mut);
+  cursor: pointer;
+}
+.comparison-period:hover,
+.comparison-period[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--pt) 9%, transparent);
+  color: var(--tx);
+}
+.comparison-period:focus-visible {
+  outline-offset: -2px;
+}
+.comparison-period-label {
+  align-self: center;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.comparison-plot {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  width: min(72%, 84px);
+}
+.comparison-series {
+  position: relative;
+  flex: 1;
+}
+.comparison-series i {
+  position: absolute;
+  inset-inline: 0;
+  border-radius: 3px;
   background: var(--comparison-color);
+}
+.comparison-details {
+  min-height: 64px;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--bd);
+  font-size: 12px;
+}
+.comparison-details dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 4px 0;
+}
+.comparison-details dl > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.comparison-details dt {
+  color: var(--mut);
+}
+.comparison-details dd {
+  margin: 0;
+  color: var(--comparison-color);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }
 .weekly-peaks {
   display: flex;
