@@ -25,6 +25,8 @@
   --accent-gradient: linear-gradient(135deg, var(--accent-bright), var(--accent-deep));
   --accent-shadow: 0 4px 12px #2563eb59;
   --trend-line: var(--accent-bright);
+  --chart-lightness: 30%;
+  --chart-depth: 30%;
   --overlay: #0009;
   --field: var(--bg);
   --panel-radius: 12px;
@@ -51,7 +53,22 @@
   --nav-active: #2563eb14;
   --focus-halo: #2563eb26;
   --trend-line: var(--pri);
+  --chart-lightness: 16%;
+  --chart-depth: 25%;
   --overlay: #0b0d1066;
+}
+.chart-gradient,
+.comparison-series,
+.cb,
+.trend-flow .tr i {
+  --chart-light: color-mix(in oklab, var(--chart-color), var(--on) var(--chart-lightness));
+  --chart-dark: color-mix(in oklab, var(--chart-color), black var(--chart-depth));
+}
+.chart-gradient stop:first-child {
+  stop-color: var(--chart-light);
+}
+.chart-gradient stop:last-child {
+  stop-color: var(--chart-dark);
 }
 * {
   box-sizing: border-box;
@@ -423,10 +440,12 @@ main {
 }
 .kpi-curve {
   fill: none;
-  stroke: var(--kpi-ink, var(--mut));
   stroke-linecap: round;
   stroke-width: 1.35;
   vector-effect: non-scaling-stroke;
+}
+.kpi-spark .chart-gradient {
+  --chart-color: var(--kpi-ink, var(--mut));
 }
 .kpi-filter {
   display: grid;
@@ -982,7 +1001,7 @@ form.f {
   display: block;
   height: 10px;
   border-radius: 5px;
-  background: var(--pri);
+  background: linear-gradient(to bottom, var(--chart-light), var(--chart-dark));
 }
 .tx {
   fill: var(--mut);
@@ -1202,6 +1221,7 @@ form.f {
   width: 100%;
 }
 .comparison-series {
+  --chart-color: var(--comparison-color);
   position: relative;
   flex: 1;
 }
@@ -1209,7 +1229,7 @@ form.f {
   position: absolute;
   inset-inline: 20%;
   border-radius: 3px;
-  background: var(--comparison-color);
+  background: linear-gradient(to bottom, var(--chart-light), var(--chart-dark));
 }
 .comparison-value {
   position: absolute;
@@ -1274,6 +1294,9 @@ form.f {
 }
 .trend [data-tone='amber'] {
   --series-color: var(--amb);
+}
+.trend .chart-gradient {
+  --chart-color: var(--series-color);
 }
 .trend-read {
   min-width: 0;
@@ -1364,7 +1387,7 @@ form.f {
   stroke-opacity: .5;
 }
 .trend-trace path {
-  stroke: var(--series-color);
+  stroke: var(--trend-stroke);
   stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1413,6 +1436,9 @@ form.f {
 }
 .trend-flow .tr {
   height: 5px;
+}
+.trend-flow .tr i {
+  background: linear-gradient(to bottom, var(--chart-light), var(--chart-dark));
 }
 .trend-reveal {
   transform-box: fill-box;

@@ -84,7 +84,7 @@ export function trendMarkup({
   const traces = series
     .map(({ tone, projected }, i) => {
       const d = paths[i];
-      return `<g class='trend-trace' data-trend-series='${i}' data-tone='${tone}'>
+      return `<g class='trend-trace' data-trend-series='${i}' data-tone='${tone}' style='--trend-stroke:url(#${id}-line-${i})'>
       <path d='${d}' ${projected ? `clip-path='url(#${id}-history)'` : ''} />
       ${projected && historyEnd < last ? `<path class='trend-future' d='${d}' clip-path='url(#${id}-future)'/>` : ''}
     </g>`;
@@ -116,7 +116,15 @@ export function trendMarkup({
           <clipPath id='${id}-reveal'><rect class='trend-reveal' width='${width}' height='${height}'/></clipPath>
           <clipPath id='${id}-history'><rect width='${projectionX}' height='${height}'/></clipPath>
           <clipPath id='${id}-future'><rect x='${projectionX}' width='${width - projectionX}' height='${height}'/></clipPath>
-          ${series.map(({ tone }, i) => `<linearGradient id='${id}-fill-${i}' data-tone='${tone}' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='var(--series-color)' stop-opacity='.25'/><stop offset='1' stop-color='var(--series-color)' stop-opacity='.05'/></linearGradient>`).join('')}
+          ${series.map(({ tone }, i) => `
+            <linearGradient class='chart-gradient' id='${id}-fill-${i}' data-tone='${tone}' x1='0' y1='0' x2='0' y2='1'>
+              <stop offset='0' stop-opacity='.34'/>
+              <stop offset='1' stop-opacity='.08'/>
+            </linearGradient>
+            <linearGradient class='chart-gradient' id='${id}-line-${i}' data-tone='${tone}' gradientUnits='userSpaceOnUse' x1='0' y1='${top}' x2='0' y2='${bottom}'>
+              <stop offset='0'/>
+              <stop offset='1'/>
+            </linearGradient>`).join('')}
         </defs>
         ${grid}
         ${todayIndex >= 0 ? `<path class='trend-today' d='M${x(todayIndex)} ${top}V${bottom}'/>` : ''}

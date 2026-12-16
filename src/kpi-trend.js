@@ -36,12 +36,18 @@ export function kpiTrend(key, values, format) {
       <span>vs. mês anterior</span>
     </div>`,
     chart: `<svg class='kpi-spark' data-tone='${tone}' viewBox='0 0 200 46' preserveAspectRatio='none' role='img' aria-label='Últimos seis meses financeiros: ${values.map(format).join(' · ')}'>
-      <defs><linearGradient id='kpi-fill-${key}' x1='0' y1='0' x2='0' y2='1'>
-        <stop offset='0' stop-color='var(--kpi-ink, var(--mut))' stop-opacity='.17'/>
-        <stop offset='1' stop-color='var(--kpi-ink, var(--mut))' stop-opacity='0'/>
-      </linearGradient></defs>
+      <defs>
+        <linearGradient class='chart-gradient' id='kpi-fill-${key}' x1='0' y1='0' x2='0' y2='1'>
+          <stop offset='0' stop-opacity='.25'/>
+          <stop offset='1' stop-opacity='.02'/>
+        </linearGradient>
+        <linearGradient class='chart-gradient' id='kpi-line-${key}' gradientUnits='userSpaceOnUse' x1='0' y1='0' x2='0' y2='${bottom}'>
+          <stop offset='0'/>
+          <stop offset='1'/>
+        </linearGradient>
+      </defs>
       <path d='${curve} L${maxX} ${bottom} H${minX} Z' fill='url(#kpi-fill-${key})'/>
-      <path class='kpi-curve' d='${curve}'/>
+      <path class='kpi-curve' d='${curve}' stroke='url(#kpi-line-${key})'/>
     </svg>`,
   };
 }

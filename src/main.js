@@ -764,7 +764,7 @@ function saldo(mk) {
     format: brl,
     todayIndex: tIn,
     historyEnd: tIn < 0 && t < days[0] ? -1 : ti,
-    footer: `<div class='trend-flow'><div class='fb'><span>Entradas previstas</span><div class='tr'><i style='width:${(ent / maxFlow) * 100}%;background:var(--grn)'></i></div><b>${brl(ent)}</b></div><div class='fb'><span>Saídas previstas</span><div class='tr'><i style='width:${(sai / maxFlow) * 100}%;background:var(--red)'></i></div><b>${brl(sai)}</b></div></div>`,
+    footer: `<div class='trend-flow'><div class='fb'><span>Entradas previstas</span><div class='tr'><i style='width:${(ent / maxFlow) * 100}%;--chart-color:var(--grn)'></i></div><b>${brl(ent)}</b></div><div class='fb'><span>Saídas previstas</span><div class='tr'><i style='width:${(sai / maxFlow) * 100}%;--chart-color:var(--red)'></i></div><b>${brl(sai)}</b></div></div>`,
   });
   const performance = (metric) => kpiTrend('balance-' + metric, history.map((month) => month[metric]), brl);
   const cards = `<div class='cards'>
@@ -781,6 +781,11 @@ function pie(cs, PAL, sk, act, nm) {
     mc = cs[0][1],
     R = 70,
     CC = 2 * Math.PI * R;
+  const gradients = PAL.slice(0, cs.length).map((color, i) => `
+    <linearGradient class='chart-gradient' id='${act}-slice-${i}' style='--chart-color:${color}'
+      gradientUnits='userSpaceOnUse' x1='185' y1='100' x2='15' y2='100'>
+      <stop offset='0'/><stop offset='1'/>
+    </linearGradient>`).join('');
   let off = 0;
   const arcs = cs
       .map((c, i) => {
@@ -788,12 +793,12 @@ function pie(cs, PAL, sk, act, nm) {
           s = sk === c[0],
           o = off;
         off += len;
-        return `<circle class='sl ${sk && !s ? 'dim' : ''}' cx='100' cy='100' r='${R}' fill='none' style='stroke:${PAL[i % PAL.length]}' stroke-width='${s ? 36 : 26}' stroke-dasharray='${Math.max(0.5, len - (cs.length > 1 ? 2 : 0))} ${CC}' stroke-dashoffset='${-o}' transform='rotate(-90 100 100)' data-a='${act}' data-id='${esc(c[0])}'><title>${esc(c[0])}: ${brl(c[1])} (${Math.round((c[1] / tc) * 100)}%)</title></circle>`;
+        return `<circle class='sl ${sk && !s ? 'dim' : ''}' cx='100' cy='100' r='${R}' fill='none' stroke='url(#${act}-slice-${i % PAL.length})' stroke-width='${s ? 36 : 26}' stroke-dasharray='${Math.max(0.5, len - (cs.length > 1 ? 2 : 0))} ${CC}' stroke-dashoffset='${-o}' transform='rotate(-90 100 100)' data-a='${act}' data-id='${esc(c[0])}'><title>${esc(c[0])}: ${brl(c[1])} (${Math.round((c[1] / tc) * 100)}%)</title></circle>`;
       })
       .join(''),
     sv = cs.find((c) => c[0] === sk),
     ctr = `<text class='tx b pc' x='100' y='97' text-anchor='middle'>${sv ? esc(sk).slice(0, 14) : 'Total'}</text><text class='tx pc' x='100' y='116' text-anchor='middle'>${brl(sv ? sv[1] : tc)}</text>`;
-  return `<div class='pie'><svg viewBox='0 0 200 200' role='img'>${arcs}${ctr}</svg><div class='pl'>${cs.map((c, i) => `<button class='cb ${sk === c[0] ? 'on' : ''}' data-a='${act}' data-id='${esc(c[0])}'><span>${esc(c[0])}</span><i style='width:${Math.max(3, (c[1] / mc) * 100)}%;background:${PAL[i % PAL.length]}'></i><b>${brl(c[1])} <span class='mut'>${Math.round((c[1] / tc) * 100)}%</span></b></button>`).join('')}</div></div>`;
+  return `<div class='pie'><svg viewBox='0 0 200 200' role='img'><defs>${gradients}</defs>${arcs}${ctr}</svg><div class='pl'>${cs.map((c, i) => `<button class='cb ${sk === c[0] ? 'on' : ''}' style='--chart-color:${PAL[i % PAL.length]}' data-a='${act}' data-id='${esc(c[0])}'><span>${esc(c[0])}</span><i style='width:${Math.max(3, (c[1] / mc) * 100)}%'></i><b>${brl(c[1])} <span class='mut'>${Math.round((c[1] / tc) * 100)}%</span></b></button>`).join('')}</div></div>`;
 }
 function dash() {
   const mo2 = S.dtab === 'moto',
