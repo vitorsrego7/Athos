@@ -6,36 +6,39 @@ const percent = new Intl.NumberFormat('pt-BR', {
   signDisplay: 'exceptZero',
 });
 
-export function kpiTrend(key, values, format, { higherIsWorse = false } = {}) {
-  const cents = (value) => Math.round(value * 100);
-  const current = cents(values.at(-1));
-  const previous = cents(values.at(-2));
-  const change = previous === 0 ? null : (current - previous) / Math.abs(previous);
-  const variation =
-    change === null ? null : (Math.sign(change) * Math.round(Math.abs(change) * 1000)) / 1000;
-  const direction = variation > 0 ? '↑' : variation < 0 ? '↓' : '→';
-  const comparison = variation === null ? 'Sem base' : percent.format(variation);
-  const tone = !variation ? 'neutral' : variation > 0 !== higherIsWorse ? 'gain' : 'loss';
-  const low = Math.min(...values);
-  const high = Math.max(...values);
+export function kpiTrend(key, values, format) {
+  const cents = values.map((value) => Math.round(value * 100));
+  const previous = cents.at(-2);
+  const difference = cents.at(-1) - previous;
+  const variation = previous === 0 ? null : difference / Math.abs(previous);
+  const direction = difference > 0 ? '↑' : difference < 0 ? '↓' : '→';
+  const directionLabel = difference > 0 ? 'Alta' : difference < 0 ? 'Queda' : 'Estável';
+  const tone = difference > 0 ? 'gain' : difference < 0 ? 'loss' : 'neutral';
+  const comparison = variation === null
+    ? 'Sem base'
+    : variation !== 0 && Math.abs(variation) < 0.0005
+      ? '&lt; 0,1%'
+      : percent.format(variation);
+  const low = Math.min(...cents);
+  const high = Math.max(...cents);
   const minX = 3;
   const maxX = 197;
   const bottom = 44;
   const curve = smoothPath(
-    values.map((value, i) => [
+    cents.map((value, i) => [
       minX + (i / (values.length - 1)) * (maxX - minX),
       high === low ? 24 : 36 - ((value - low) / (high - low)) * 29,
     ]),
   );
   return {
     change: `<div class='kpi-comparison'>
-      <strong class='kpi-change' data-tone='${tone}' title='${variation === null ? 'O mês financeiro anterior tem valor zero' : 'Variação em relação ao mês financeiro anterior'}'>${variation === null ? '' : `<span aria-hidden='true'>${direction}</span> `}${comparison}</strong>
+      <strong class='kpi-change' data-tone='${tone}' title='${variation === null ? 'O mês financeiro anterior tem valor zero' : 'Variação em relação ao mês financeiro anterior'}'><span role='img' aria-label='${directionLabel}'>${direction}</span> ${comparison}</strong>
       <span>vs. mês anterior</span>
     </div>`,
-    chart: `<svg class='kpi-spark' viewBox='0 0 200 46' preserveAspectRatio='none' role='img' aria-label='Últimos seis meses financeiros: ${values.map(format).join(' · ')}'>
+    chart: `<svg class='kpi-spark' data-tone='${tone}' viewBox='0 0 200 46' preserveAspectRatio='none' role='img' aria-label='Últimos seis meses financeiros: ${values.map(format).join(' · ')}'>
       <defs><linearGradient id='kpi-fill-${key}' x1='0' y1='0' x2='0' y2='1'>
-        <stop offset='0' stop-color='var(--kpi-ink)' stop-opacity='.17'/>
-        <stop offset='1' stop-color='var(--kpi-ink)' stop-opacity='0'/>
+        <stop offset='0' stop-color='var(--kpi-ink, var(--mut))' stop-opacity='.17'/>
+        <stop offset='1' stop-color='var(--kpi-ink, var(--mut))' stop-opacity='0'/>
       </linearGradient></defs>
       <path d='${curve} L${maxX} ${bottom} H${minX} Z' fill='url(#kpi-fill-${key})'/>
       <path class='kpi-curve' d='${curve}'/>

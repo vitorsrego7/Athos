@@ -21,7 +21,6 @@
   --focus-halo: #2563eb40;
   --accent-gradient: linear-gradient(135deg, #3b82f6, #1d4ed8);
   --accent-shadow: 0 4px 12px #2563eb59;
-  --kpi-ink: var(--pt);
   --trend-line: #3b82f6;
 }
 [data-theme='light'] {
@@ -391,13 +390,15 @@ main {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
-.kpi-change[data-tone='gain'] {
-  color: var(--grn);
-  background: color-mix(in srgb, var(--grn) 11%, var(--card));
+.kpi-change:not([data-tone='neutral']) {
+  color: var(--kpi-ink);
+  background: color-mix(in srgb, var(--kpi-ink) 11%, var(--card));
 }
-.kpi-change[data-tone='loss'] {
-  color: var(--red);
-  background: color-mix(in srgb, var(--red) 11%, var(--card));
+:is(.kpi-change, .kpi-spark)[data-tone='gain'] {
+  --kpi-ink: var(--grn);
+}
+:is(.kpi-change, .kpi-spark)[data-tone='loss'] {
+  --kpi-ink: var(--red);
 }
 .kpi-spark {
   grid-area: spark;
@@ -408,7 +409,7 @@ main {
 }
 .kpi-curve {
   fill: none;
-  stroke: var(--kpi-ink);
+  stroke: var(--kpi-ink, var(--mut));
   stroke-linecap: round;
   stroke-width: 1.35;
   vector-effect: non-scaling-stroke;

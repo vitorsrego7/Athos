@@ -765,9 +765,7 @@ function saldo(mk) {
     historyEnd: tIn < 0 && t < days[0] ? -1 : ti,
     footer: `<div class='trend-flow'><div class='fb'><span>Entradas previstas</span><div class='tr'><i style='width:${(ent / maxFlow) * 100}%;background:var(--grn)'></i></div><b>${brl(ent)}</b></div><div class='fb'><span>Saídas previstas</span><div class='tr'><i style='width:${(sai / maxFlow) * 100}%;background:var(--red)'></i></div><b>${brl(sai)}</b></div></div>`,
   });
-  const performance = (metric) => kpiTrend('balance-' + metric, history.map((month) => month[metric]), brl, {
-    higherIsWorse: metric === 'sP',
-  });
+  const performance = (metric) => kpiTrend('balance-' + metric, history.map((month) => month[metric]), brl);
   const cards = `<div class='cards'>
     ${card('A receber', brl(eP), 'var(--grn)', 'down', '', performance('eP'), 'dashboard-month')}
     ${card('A pagar (previsto)', brl(sP), 'var(--amb)', 'receipt', '', performance('sP'), 'dashboard-month')}
@@ -1095,7 +1093,7 @@ function dash() {
       head('Resultado da Moto', 'Ganhos (99 e Uber) × gastos da categoria Moto', tabs + msel) +
       `<div class='cards'>
         ${card('Ganhos · ' + lab(sel), brl(sGR), 'var(--grn)', 'down', '', kpiTrend('moto-received', history.map((month) => month.received), brl), 'dashboard-month')}
-        ${card('Gastos da moto', brl(sET), 'var(--red)', 'receipt', '', kpiTrend('moto-expenses', history.map((month) => month.expenses), brl, { higherIsWorse: true }), 'dashboard-month')}
+        ${card('Gastos da moto', brl(sET), 'var(--red)', 'receipt', '', kpiTrend('moto-expenses', history.map((month) => month.expenses), brl), 'dashboard-month')}
         ${card('Resultado', brl(res), col(res), 'wallet', res < 0 ? 'hot' : '', kpiTrend('moto-result', history.map(result), brl), 'dashboard-month')}
         ${card('Acumulado', brl(acc), col(acc), 'bar', '', kpiTrend('moto-accumulated', accumulated, brl))}
       </div>` +
