@@ -1,0 +1,391 @@
+.activity-tools,
+.calendar-toolbar,
+.calendar-nav,
+.calendar-actions,
+.activity-detail-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.activity-tools,
+.calendar-toolbar,
+.activity-detail-toolbar {
+  justify-content: space-between;
+}
+.activity-tools {
+  margin-bottom: 12px;
+}
+.activity-views button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.activity-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--bd);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--mut);
+  padding-inline: 10px;
+}
+.activity-search:focus-within {
+  outline: 2px solid var(--pri);
+}
+.activity-search input {
+  width: 170px;
+  padding: 7px 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--tx);
+}
+.activity-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(258px, 100%), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.kan {
+  grid-template-columns: repeat(3, minmax(245px, 1fr));
+  overflow-x: auto;
+  padding: 3px;
+}
+.kan .kc {
+  background: var(--sb);
+  min-height: 240px;
+}
+.kanban-lane-head,
+.activity-card-head,
+.activity-progress,
+.activity-meta,
+.activity-move {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kanban-lane-head,
+.activity-card-head {
+  justify-content: space-between;
+}
+.kanban-lane-head h3 {
+  margin: 0;
+}
+.kanban-count {
+  border-radius: 20px;
+  background: var(--hv);
+  color: var(--mut);
+  padding: 0 7px;
+  font-variant-numeric: tabular-nums;
+}
+.activity-card {
+  background: var(--card);
+  padding: 13px;
+  min-width: 0;
+}
+.activity-notes .activity-card {
+  margin: 0;
+}
+.activity-card:focus-within,
+.activity-card:hover {
+  border-color: color-mix(in srgb, var(--pt) 32%, var(--bd));
+}
+.activity-title {
+  text-align: left;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.activity-title:hover {
+  color: var(--pt);
+}
+.activity-excerpt {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  color: var(--mut);
+  margin: 7px 0 0;
+  font-size: 13px;
+}
+.activity-preview-list {
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+  color: var(--mut);
+}
+.activity-preview-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.activity-preview-list .done {
+  text-decoration: line-through;
+}
+.activity-progress {
+  justify-content: space-between;
+  margin-top: 11px;
+  font-size: 12px;
+}
+.activity-team,
+.activity-progress-badge,
+.activity-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.activity-progress-ring {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: conic-gradient(var(--pri) var(--progress), var(--bd) 0);
+  mask: radial-gradient(transparent 45%, #000 49%);
+}
+.activity-meta {
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--bd);
+  color: var(--mut);
+  font-size: 12px;
+}
+.activity-meta .late {
+  color: var(--red);
+}
+.activity-project,
+.activity-status {
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+  background: var(--hv);
+  padding: 2px 6px;
+}
+.activity-status {
+  color: var(--lane-tone);
+}
+.activity-move {
+  justify-content: flex-end;
+  margin-top: 5px;
+}
+.activity-sheet {
+  width: min(680px, calc(100% - 24px));
+  height: auto;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--tx);
+  box-shadow: var(--float-shadow);
+}
+.activity-sheet::backdrop {
+  background: #0009;
+}
+.activity-sheet-head,
+.activity-sheet-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--bd);
+}
+.activity-save-error {
+  margin: 0;
+  color: var(--red);
+}
+.activity-sheet-head h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.activity-editor {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+}
+.activity-editor label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-weight: 600;
+}
+.activity-editor label :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+.activity-editor :is(input, select, textarea) {
+  background: var(--sb);
+}
+.activity-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.activity-sheet-actions {
+  justify-content: flex-end;
+  margin: 0 -20px -18px;
+  border-top: 1px solid var(--bd);
+  border-bottom: 0;
+}
+.calendar-board {
+  padding: 0;
+  overflow: visible;
+}
+.calendar-toolbar {
+  padding: 12px;
+}
+.calendar-toolbar h2 {
+  margin: 0 4px;
+  font-size: 17px;
+}
+.calendar-toolbar h2::first-letter {
+  text-transform: uppercase;
+}
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--bd);
+}
+.calendar-grid.calendar-day-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+.calendar-weekday {
+  padding: 8px 4px;
+  background: var(--sb);
+  color: var(--mut);
+  font-size: 12px;
+  text-align: center;
+}
+.calendar-weekday abbr {
+  display: none;
+}
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 105px;
+  min-width: 0;
+  padding: 7px;
+  background: var(--card);
+  border: 0;
+  border-top: 1px solid var(--bd);
+  border-right: 1px solid var(--bd);
+  text-align: left;
+  cursor: pointer;
+}
+.calendar-day:nth-child(7n),
+.calendar-day-view .calendar-day {
+  border-right: 0;
+}
+.calendar-day.is-adjacent {
+  background: var(--sb);
+  color: var(--mut);
+}
+.calendar-day:hover {
+  background: var(--hv);
+}
+.calendar-day[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--pri) 10%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--pri);
+}
+.calendar-day:focus-visible {
+  outline-offset: -3px;
+}
+.calendar-day-number {
+  min-width: 22px;
+  padding: 0 4px;
+  line-height: 22px;
+  text-align: center;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.calendar-day.is-today .calendar-day-number {
+  color: var(--on);
+  background: var(--pri);
+  font-weight: 700;
+}
+.calendar-day small {
+  color: var(--mut);
+  font-size: 10px;
+}
+.calendar-board [data-tone='work'] { --event-tone: var(--pt); }
+.calendar-board [data-tone='pay'] { --event-tone: var(--amb); }
+.calendar-board [data-tone='receive'] { --event-tone: var(--grn); }
+.calendar-board .is-overdue { --event-tone: var(--red); }
+.calendar-event {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--event-tone);
+  background: color-mix(in srgb, var(--event-tone) 14%, var(--card));
+  border-radius: 5px;
+  padding: 2px 5px;
+  font-size: 11px;
+}
+.calendar-event.is-done {
+  text-decoration: line-through;
+}
+.calendar-legend {
+  padding: 8px 12px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--bd);
+  color: var(--mut);
+  font-size: 12px;
+}
+.calendar-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--event-tone);
+  margin-right: 5px;
+}
+@media (max-width: 680px) {
+  .calendar-weekday span {
+    display: none;
+  }
+  .calendar-weekday abbr {
+    display: inline;
+    text-decoration: none;
+  }
+  .activity-views {
+    flex-wrap: wrap;
+  }
+  .activity-views button span {
+    display: none;
+  }
+  .calendar-day {
+    min-height: 62px;
+    padding: 4px;
+    gap: 3px;
+  }
+  .calendar-grid:not(.calendar-day-view) .calendar-event {
+    width: 100%;
+    height: 4px;
+    padding: 0;
+    font-size: 0;
+    background: var(--event-tone);
+  }
+  .calendar-day-view .calendar-event {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

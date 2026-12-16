@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import './style.css';
+import './activities.css';
 import { createCalculator } from './calculator.js';
 import { comparisonMarkup } from './comparison.js';
 import { kpiTrend } from './kpi-trend.js';
@@ -45,10 +46,10 @@ setTh(th0 || (matchMedia('(prefers-color-scheme:light)').matches ? 'light' : 'da
 const S = {
   view: 'dia',
   tab: 'todas',
-  vw: 'tab',
-  nf: false,
-  cur: today().slice(0, 7),
-  day: null,
+  vw: 'notes',
+  nf: null,
+  activitySearch: '',
+  calendar: { work: { date: today(), view: 'month' }, overview: { date: today(), view: 'month' } },
   per: 'm',
   bk: null,
   cat: null,
@@ -60,8 +61,6 @@ const S = {
   fl: { c: { m: '', d1: '', d2: '' }, r: { m: '', d1: '', d2: '' }, g: { m: today().slice(0, 7) } },
   fo: null,
   dv: 'lista',
-  dc: today().slice(0, 7),
-  dd: null,
   mt: 'id',
   pd: null,
   pdt: 'ck',
@@ -180,6 +179,9 @@ const P = {
   check: `<path d='M9 11l3 3L22 4'/><path d='M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'/>`,
   list: `<path d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'/>`,
   cols: `<rect x='3' y='3' width='18' height='18' rx='2'/><path d='M9 3v18M15 3v18'/>`,
+  grid: `<rect x='3' y='3' width='7' height='7' rx='1'/><rect x='14' y='3' width='7' height='7' rx='1'/><rect x='3' y='14' width='7' height='7' rx='1'/><rect x='14' y='14' width='7' height='7' rx='1'/>`,
+  search: `<circle cx='10.5' cy='10.5' r='6.5'/><path d='m16 16 4 4'/>`,
+  comment: `<path d='M20 11a7 7 0 0 1-7 7H7l-4 3v-6a7 7 0 0 1 7-11h3a7 7 0 0 1 7 7Z'/>`,
   cal: `<rect x='3' y='4' width='18' height='18' rx='2'/><path d='M16 2v4M8 2v4M3 10h18'/>`,
   gantt: `<path d='M8 6h10M6 12h9M11 18h7M3 3v18'/>`,
   bar: `<path d='M3 3v18h18'/><path d='M18 17V9M13 17V5M8 17v-3'/>`,
@@ -422,8 +424,37 @@ const grow = (g) =>
 const cartRow = (c) =>
   `<div class='row'><div class='t'>${esc(c.nome)}<small>fatura vence todo dia <input type='number' class='di' min='1' max='28' data-c='cve' data-id='${c.id}' value='${c.vencimento}' style='width:60px'></small></div><button class='x' data-a='dlCt' data-id='${c.id}' title='Excluir cartão'>${ic('trash', 16)}</button></div>`;
 const list = (a, f, m) => (a.length ? a.map(f).join('') : none(m));
-const kcard = (a, n) =>
-  `<div class='kcard' data-id='${a.id}'><div class='kt'><span class='gp' title='Arraste para mover'>${ic('grip', 16)}</span><div class='t' data-a='op' data-id='${a.id}' style='cursor:pointer'>${esc(a.titulo)}</div></div><small class='${lt(a) ? 'late' : ''}'>${fd(a.prazo)}${cl(a)}</small><div class='kb'>${n > 0 ? `<button class='x' data-a='mv' data-id='${a.id}' data-v='-1' title='Mover'>${ic('chL', 16)}</button>` : '<span></span>'}<span class='tag ${a.prioridade}'>${a.prioridade}</span>${n < 2 ? `<button class='x' data-a='mv' data-id='${a.id}' data-v='1' title='Mover'>${ic('chR', 16)}</button>` : '<span></span>'}</div></div>`;
+function activityCard(a, lane) {
+  const checklist = S.chk.filter((item) => item.atividade_id === a.id);
+  const checked = checklist.filter((item) => item.feito).length;
+  const progress = checklist.length ? Math.round(100 * checked / checklist.length) : null;
+  const comments = S.com.filter((item) => item.atividade_id === a.id).length;
+  const team = a.equipe || [];
+  const status = ST.indexOf(a.status);
+  return `<article class='kcard activity-card' data-id='${a.id}'>
+    <div class='activity-card-head'>
+      <button type='button' class='activity-title' data-a='op' data-id='${a.id}'>${esc(a.titulo)}</button>
+      ${lane == null ? '' : `<span class='gp' title='Arraste para mover'>${ic('grip', 16)}</span>`}
+    </div>
+    ${a.descricao ? `<p class='activity-excerpt'>${esc(a.descricao)}</p>` : ''}
+    ${lane == null && checklist.length ? `<ul class='activity-preview-list'>${checklist.slice(0, 3).map((item) => `<li class='${item.feito ? 'done' : ''}'>${ic(item.feito ? 'tick' : 'list', 14)}${esc(item.titulo)}</li>`).join('')}</ul>` : ''}
+    ${team.length || progress != null ? `<div class='activity-progress'>
+      <div class='activity-team'>${team.slice(0, 3).map((person) => `<span title='${esc(person)}'>${av(person)}</span>`).join('')}${team.length > 3 ? `<span class='mut'>+${team.length - 3}</span>` : ''}</div>
+      ${progress == null ? '' : `<div class='activity-progress-badge' title='Checklist: ${checked} de ${checklist.length}'><span class='activity-progress-ring' style='--progress:${progress}%'></span>${progress}%</div>`}
+    </div>` : ''}
+    <div class='activity-meta'>
+      <span class='tag ${a.prioridade}'>${PR.find(([value]) => value === a.prioridade)?.[1] || 'Normal'}</span>
+      ${a.projeto ? `<span class='activity-project'>${esc(a.projeto)}</span>` : ''}
+      ${a.prazo ? `<span class='${lt(a) ? 'late' : ''}'>${ic('cal', 14)}${fd(a.prazo).slice(0, 5)}</span>` : ''}
+      ${comments ? `<span class='activity-comments' title='Comentários'>${ic('comment', 14)}${comments}</span>` : ''}
+      ${lane == null ? `<span class='activity-status' style='--lane-tone:${GC[status] || 'var(--mut)'}'>${STL[status] || 'Aberto'}</span>` : ''}
+    </div>
+    ${lane == null ? '' : `<div class='activity-move'>
+      ${lane > 0 ? `<button type='button' class='x' data-a='mv' data-id='${a.id}' data-v='-1' title='Mover para ${STL[lane - 1]}'>${ic('chL', 15)}</button>` : ''}
+      ${lane < ST.length - 1 ? `<button type='button' class='x' data-a='mv' data-id='${a.id}' data-v='1' title='Mover para ${STL[lane + 1]}'>${ic('chR', 15)}</button>` : ''}
+    </div>`}
+  </article>`;
+}
 const fAct = (F) => !!(F.m || F.d1 || F.d2);
 const fOk = (F, v) => (!F.m || fm(v) === F.m) && (!F.d1 || v >= F.d1) && (!F.d2 || v <= F.d2);
 function fbar(t, arr) {
@@ -471,71 +502,75 @@ function central() {
           : '';
   return `<div class='sec'><h3>${ic('bell', 16)} Central de notificações <span class='mut'>(${A.length})</span></h3>${A.length ? A.map((x) => `<div class='row al ${x.lv}' data-a='${x.a}' data-id='${x.id || ''}' data-v='${x.v || ''}'><em class='ai'>${ic(x.ic, 18)}</em><div class='t'>${esc(x.txt)}<small>${esc(x.sub)}</small></div>${ic('chR', 16)}</div>`).join('') : none('Nenhum alerta. Tudo em dia!')}${nt}</div>`;
 }
-function calDia() {
-  const y = +S.dc.slice(0, 4),
-    m = +S.dc.slice(5, 7),
-    off = new Date(y, m - 1, 1).getDay(),
-    dim = new Date(y, m, 0).getDate(),
-    t = today();
-  const ev = (k) => [
-    ...S.acts
-      .filter((a) => a.prazo === k)
-      .map((a) => ({
-        c: 'ev ' + (a.concluida ? 'ok' : a.prazo < t ? 'lt' : ''),
-        t: (a.concluida ? '✓ ' : '') + a.titulo,
-      })),
-    ...S.contas
-      .filter((c) => c.vencimento === k)
-      .map((c) => ({
-        c: 'ev ' + (c.paga ? 'ok' : c.vencimento < t ? 'lt' : 'ap'),
-        t: (c.paga ? '✓ ' : '') + c.nome + ' ' + brl(c.valor),
-      })),
-    ...S.rec
-      .filter((r) => r.vencimento === k)
-      .map((r) => ({
-        c: 'ev ' + (r.recebida ? 'ok' : r.vencimento < t ? 'lt' : 'ar'),
-        t: (r.recebida ? '✓ ' : '') + r.nome + ' ' + brl(r.valor),
-      })),
-  ];
-  let c = '';
-  for (let i = 0; i < off; i++) c += `<div class='dc e'></div>`;
-  for (let d = 1; d <= dim; d++) {
-    const k = y + '-' + p2(m) + '-' + p2(d),
-      e = ev(k);
-    c += `<button class='dc ${k === t ? 'td' : ''} ${k === S.dd ? 'sel' : ''}' data-a='dday' data-v='${k}'><b>${d}</b>${e
-      .slice(0, 3)
-      .map((x) => `<span class='${x.c}'>${esc(x.t)}</span>`)
-      .join('')}${e.length > 3 ? `<small>+${e.length - 3}</small>` : ''}</button>`;
-  }
-  let det = '';
-  if (S.dd) {
-    const a = S.acts.filter((x) => x.prazo === S.dd),
-      p = S.contas.filter((x) => x.vencimento === S.dd),
-      r = S.rec.filter((x) => x.vencimento === S.dd);
-    det =
-      sec(
-        'Atividades · ' + fd(S.dd),
-        'var(--pri)',
-        a.length,
-        list(a, arow, 'Nenhuma atividade neste dia.'),
-      ) +
-      sec(
-        'Contas a pagar',
-        'var(--amb)',
-        p.length,
-        list(p, crow, 'Nenhuma conta a pagar neste dia.'),
-      ) +
-      sec(
-        'Contas a receber',
-        'var(--grn)',
-        r.length,
-        list(r, rrow, 'Nenhum recebimento neste dia.'),
-      );
-  }
-  return (
-    `<div class='sec'><div class='calh'><button class='x' data-a='dmo' data-v='-1' title='Mês anterior'>${ic('chL')}</button><b>${new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</b><button class='x' data-a='dmo' data-v='1' title='Próximo mês'>${ic('chR')}</button></div><div class='cg'>${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d) => `<div class='dh'>${d}</div>`).join('')}${c}</div><div class='lgd'><span style='color:var(--pt)'><i></i>Atividades</span><span style='color:var(--amb)'><i></i>A pagar</span><span style='color:var(--grn)'><i></i>A receber</span><span style='color:var(--red)'><i></i>Atrasada</span><span style='color:var(--grn);opacity:.7'>✓ Concluído / pago</span></div></div>` +
-    det
-  );
+const calendarDate = (date) => new Date(date + 'T00:00');
+const shiftCalendarDate = (date, days) => {
+  const result = calendarDate(date);
+  result.setDate(result.getDate() + days);
+  return iso(result);
+};
+const calendarFormat = (date, options) => calendarDate(date).toLocaleDateString('pt-BR', options);
+const calendarViews = [['month', 'Mês'], ['week', 'Semana'], ['day', 'Dia']];
+
+function calendarPage(scope, activities) {
+  const { date, view } = S.calendar[scope];
+  const current = today();
+  const month = date.slice(0, 7);
+  const overview = scope === 'overview';
+  const payables = overview ? S.contas : [];
+  const receivables = overview ? S.rec : [];
+  const first = month + '-01';
+  const firstWeek = shiftCalendarDate(first, -calendarDate(first).getDay());
+  const monthDays = new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate();
+  const visibleDays = view === 'month' ? Math.ceil((calendarDate(first).getDay() + monthDays) / 7) * 7
+    : view === 'week' ? 7 : 1;
+  const start = view === 'month' ? firstWeek : view === 'week' ? shiftCalendarDate(date, -calendarDate(date).getDay()) : date;
+  const title = view === 'month' ? calendarFormat(first, { month: 'long', year: 'numeric' })
+    : view === 'week' ? fd(start) + ' a ' + fd(shiftCalendarDate(start, 6))
+    : calendarFormat(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const events = new Map();
+  const add = (day, text, tone, done) => {
+    if (!day) return;
+    if (!events.has(day)) events.set(day, []);
+    events.get(day).push({ text, tone, done });
+  };
+  for (const activity of activities) add(activity.prazo, activity.titulo, 'work', activity.concluida);
+  for (const bill of payables) add(bill.vencimento, bill.nome + ' · ' + brl(bill.valor), 'pay', bill.paga);
+  for (const income of receivables) add(income.vencimento, income.nome + ' · ' + brl(income.valor), 'receive', income.recebida);
+  const days = Array.from({ length: visibleDays }, (_, i) => {
+    const day = shiftCalendarDate(start, i);
+    const items = events.get(day) || [];
+    const shown = view === 'day' ? items : items.slice(0, 3);
+    return `<button type='button' class='calendar-day${day === current ? ' is-today' : ''}${day.slice(0, 7) !== month && view === 'month' ? ' is-adjacent' : ''}' data-a='calendarPick' data-id='${scope}' data-v='${day}' aria-pressed='${day === date}' aria-label='${fd(day)}, ${items.length} eventos'>
+      <span class='calendar-day-number'>${Number(day.slice(8))}</span>
+      ${shown.map(({ text, tone, done }) => `<span class='calendar-event ${done ? 'is-done' : day < current ? 'is-overdue' : ''}' data-tone='${tone}' title='${esc(text)}'>${esc(text)}</span>`).join('')}
+      ${shown.length < items.length ? `<small>+${items.length - shown.length}</small>` : ''}
+    </button>`;
+  }).join('');
+  const a = activities.filter((item) => item.prazo === date);
+  const p = payables.filter((item) => item.vencimento === date);
+  const r = receivables.filter((item) => item.vencimento === date);
+  const details = sec('Atividades de ' + fd(date), 'var(--pri)', a.length, list(a, arow, 'Nenhuma atividade neste dia.')) +
+    (overview ? sec('Contas a pagar', 'var(--amb)', p.length, list(p, crow, 'Nenhuma conta a pagar neste dia.')) +
+      sec('Contas a receber', 'var(--grn)', r.length, list(r, rrow, 'Nenhum recebimento neste dia.')) : '');
+  return `<section class='sec calendar-board'>
+    <header class='calendar-toolbar'>
+      <div class='calendar-nav'>
+        <button type='button' class='btn g' data-a='calendarNav' data-id='${scope}' data-v='today'>Hoje</button>
+        <button type='button' class='x' data-a='calendarNav' data-id='${scope}' data-v='-1' title='Período anterior'>${ic('chL', 16)}</button>
+        <button type='button' class='x' data-a='calendarNav' data-id='${scope}' data-v='1' title='Próximo período'>${ic('chR', 16)}</button>
+        <h2>${title}</h2>
+      </div>
+      <div class='calendar-actions'>
+        <select data-date-filter='calendar-view-${scope}' data-c='calendarView' data-id='${scope}' title='Visualização do calendário'>${calendarViews.map(([value, label]) => `<option value='${value}' ${view === value ? 'selected' : ''}>${label}</option>`).join('')}</select>
+        <button type='button' class='btn' data-a='nf' data-date='${date}'>${ic('plus', 16)}Nova atividade</button>
+      </div>
+    </header>
+    <div class='calendar-grid calendar-${view}-view'>
+      ${view === 'day' ? '' : ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'].map((day) => `<div class='calendar-weekday'><span>${day}</span><abbr title='${day}'>${day.slice(0, 3)}</abbr></div>`).join('')}
+      ${days}
+    </div>
+    ${overview ? `<div class='calendar-legend'><span data-tone='work'>Atividades</span><span data-tone='pay'>A pagar</span><span data-tone='receive'>A receber</span></div>` : ''}
+  </section>${details}`;
 }
 function pdrawer() {
   const p = S.pr.find((r) => r.id === S.pd);
@@ -554,6 +589,35 @@ function pdrawer() {
     b = `${nt.map((n) => `<div class='kcard'><small>${new Date(n.criado_em).toLocaleString('pt-BR')}</small><textarea class='nt' data-c='pnt' data-id='${n.id}'>${esc(n.texto)}</textarea><div class='kb'><span></span><button class='x' data-a='dlPN' data-id='${n.id}' title='Excluir'>${ic('trash', 16)}</button></div></div>`).join('') || none('Escreva abaixo: as anotações ficam em ordem, como um bloco de notas.')}<form class='f' data-f='pn' style='margin-top:10px'><textarea name='texto' placeholder='Escreva uma anotação...' required style='flex:1;min-width:200px;min-height:60px'></textarea><button class='btn'>Enviar</button></form>`;
   return `<div class='ov' data-a='pov'><div class='dr'><div class='dtop'><input class='ttl' data-c='pnm' data-id='${p.id}' value='${esc(p.nome)}'><button class='x' data-a='dlP' data-id='${p.id}' title='Excluir projeto'>${ic('trash')}</button><button class='x' data-a='pcl' title='Fechar'>${ic('x')}</button></div><div class='seg' style='margin:4px 0 12px'>${tb.map((x) => `<button class='${S.pdt === x[0] ? 'on' : ''}' data-a='pdt' data-v='${x[0]}'>${x[1]}</button>`).join('')}</div>${b}</div></div>`;
 }
+const activityOptions = (options, value) =>
+  options.map(([key, label]) => `<option value='${key}' ${key === value ? 'selected' : ''}>${label}</option>`).join('');
+const activityStatuses = ST.map((status, i) => [status, STL[i]]);
+const activityDialog = (title, body) => `<dialog class='dr activity-sheet' aria-labelledby='activity-sheet-title'>
+  <header class='activity-sheet-head'><h2 id='activity-sheet-title'>${title}</h2>
+  <button type='button' class='x' data-a='closeActivity' title='Fechar'>${ic('x')}</button></header>
+  ${body}
+</dialog>`;
+
+function activityCreate() {
+  const draft = S.nf;
+  return activityDialog('Nova atividade', `<form class='activity-editor' data-f='atv'>
+    <label>Título<input name='titulo' value='${esc(draft.titulo)}' placeholder='Título da atividade' required autofocus></label>
+    <label>Descrição<textarea name='descricao' rows='5' placeholder='Adicione os detalhes da atividade'>${esc(draft.descricao)}</textarea></label>
+    <div class='activity-fields'>
+      <label>Projeto<input name='projeto' value='${esc(draft.projeto)}' placeholder='Nome do projeto'></label>
+      <label>Prazo<input type='date' name='prazo' value='${esc(draft.prazo)}'></label>
+      <label>Prioridade<select name='prioridade'>${activityOptions(PR, draft.prioridade)}</select></label>
+      <label>Status<select name='status'>${activityOptions(activityStatuses, draft.status)}</select></label>
+      <label>Repetir<select name='rec'>${activityOptions(RC, draft.rec)}</select></label>
+    </div>
+    <p class='activity-save-error' role='alert' ${draft.error ? '' : 'hidden'}>${esc(draft.error || '')}</p>
+    <footer class='activity-sheet-actions'>
+      <button type='button' class='btn g' data-a='closeActivity'>Cancelar</button>
+      <button class='btn' ${draft.saving ? 'disabled' : ''}>${draft.saving ? 'Salvando…' : 'Salvar atividade'}</button>
+    </footer>
+  </form>`);
+}
+
 function drawer() {
   const a = S.acts.find((r) => r.id === S.det);
   if (!a) return '';
@@ -576,31 +640,18 @@ function drawer() {
     b = `${cm.map((c) => `<div class='kcard'><small>${new Date(c.criado_em).toLocaleString('pt-BR')}</small>${esc(c.texto)}<div class='kb'><span></span><button class='x' data-a='dlM' data-id='${c.id}' title='Excluir'>${ic('trash', 16)}</button></div></div>`).join('') || none('Nenhum comentário ainda.')}<form class='f' data-f='com' style='margin-top:10px'><input name='texto' placeholder='Escreva um comentário...' required><button class='btn'>Enviar</button></form>`;
   else
     b = `<div class='kcard'><small>Prazo</small><input type='date' data-c='f' data-k='prazo' data-id='${a.id}' value='${a.prazo || ''}'></div><div class='kcard'><small>Prioridade</small><select data-c='f' data-k='prioridade' data-id='${a.id}'>${PR.map((p) => `<option value='${p[0]}' ${a.prioridade === p[0] ? 'selected' : ''}>${p[1]}</option>`).join('')}</select></div><div class='kcard'><small>Repetir</small><select data-c='f' data-k='recorrencia' data-id='${a.id}'>${RC.map((r) => `<option value='${r[0]}' ${(a.recorrencia || '') === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}</select></div><div class='kcard'><small>Criada em</small>${new Date(a.criado_em).toLocaleDateString('pt-BR')}</div><div class='kcard'><small>Checklist</small>${dn} de ${ck.length} itens concluídos</div>`;
-  return `<div class='ov' data-a='ov'><div class='dr'><div class='dtop'><select data-c='st' data-id='${a.id}'>${so(a.status)}</select><span style='flex:1'></span><button class='btn ${a.concluida ? 'g' : ''}' data-a='tgA' data-id='${a.id}'>${ic('tick', 16)}${a.concluida ? 'Reabrir' : 'Concluir'}</button><button class='x' data-a='cl' title='Fechar'>${ic('x')}</button></div><div class='pj'><span class='dot' style='background:var(--grn)'></span><input data-c='f' data-k='projeto' data-id='${a.id}' placeholder='Projeto' value='${esc(a.projeto || '')}'></div><input class='ttl' data-c='f' data-k='titulo' data-id='${a.id}' value='${esc(a.titulo)}'><div class='seg' style='margin:12px 0'>${tb.map((x) => `<button class='${S.dt == x[0] ? 'on' : ''}' data-a='dt' data-v='${x[0]}'>${x[1]}</button>`).join('')}</div>${b}</div></div>`;
-}
-function cal(L) {
-  const y = +S.cur.slice(0, 4),
-    m = +S.cur.slice(5, 7),
-    off = new Date(y, m - 1, 1).getDay(),
-    dim = new Date(y, m, 0).getDate();
-  let c = '';
-  for (let i = 0; i < off; i++) c += `<div class='dc e'></div>`;
-  for (let d = 1; d <= dim; d++) {
-    const k = y + '-' + p2(m) + '-' + p2(d),
-      r = L.filter((a) => a.prazo === k);
-    c += `<button class='dc ${k === today() ? 'td' : ''} ${k === S.day ? 'sel' : ''}' data-a='day' data-v='${k}'><b>${d}</b>${r
-      .slice(0, 2)
-      .map(
-        (a) =>
-          `<span class='ev ${a.concluida ? 'ok' : a.prazo < today() ? 'lt' : ''}'>${esc(a.titulo)}</span>`,
-      )
-      .join('')}${r.length > 2 ? `<small>+${r.length - 2}</small>` : ''}</button>`;
-  }
-  const dl = S.day ? L.filter((a) => a.prazo === S.day) : [];
-  return (
-    `<div class='sec'><div class='calh'><button class='x' data-a='mo' data-v='-1' title='Mês anterior'>${ic('chL')}</button><b>${new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</b><button class='x' data-a='mo' data-v='1' title='Próximo mês'>${ic('chR')}</button></div><div class='cg'>${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d) => `<div class='dh'>${d}</div>`).join('')}${c}</div></div>` +
-    (S.day ? sec(fd(S.day), 'var(--pri)', dl.length, list(dl, arow, 'Nada neste dia.')) : '')
-  );
+  return activityDialog('Detalhes da atividade', `<div class='activity-editor'>
+    <label>Título<input data-c='f' data-k='titulo' data-id='${a.id}' value='${esc(a.titulo)}'></label>
+    <div class='activity-fields'>
+      <label>Projeto<input data-c='f' data-k='projeto' data-id='${a.id}' placeholder='Nome do projeto' value='${esc(a.projeto || '')}'></label>
+      <label>Status<select data-c='st' data-id='${a.id}'>${so(a.status)}</select></label>
+    </div>
+    <div class='activity-detail-toolbar'>
+      <div class='seg'>${tb.map(([key, label]) => `<button class='${S.dt === key ? 'on' : ''}' aria-pressed='${S.dt === key}' data-a='dt' data-v='${key}'>${label}</button>`).join('')}</div>
+      <button class='btn ${a.concluida ? 'g' : ''}' data-a='tgA' data-id='${a.id}'>${ic('tick', 16)}${a.concluida ? 'Reabrir' : 'Concluir'}</button>
+    </div>
+    <div>${b}</div>
+  </div>`);
 }
 function gan(L) {
   const ws = addD(-7),
@@ -1202,7 +1253,7 @@ const V = {
       ) +
       central() +
       (S.dv === 'cal'
-        ? calDia()
+        ? calendarPage('overview', S.acts)
         : `<div class='cards'>${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '', '', 'section-day-late')}${card('Para hoje', h.length, 'var(--pt)', 'clock', h.length ? 'warm' : '', '', 'section-day-today')}${card('Esta semana', w.length, 'var(--pur)', 'cal', '', '', 'section-day-week')}${card('Abertas (total)', o.length, 'var(--grn)', 'list')}</div>` +
           disclosure('section-day-late', 'Atrasadas', 'var(--red)', l.length, list(l, arow, 'Nada atrasado. Tudo em dia!')) +
           disclosure('section-day-today', 'Para hoje', 'var(--pri)', h.length, list(h, arow, 'Nada com prazo para hoje.')) +
@@ -1218,8 +1269,12 @@ const V = {
         semana: o.filter((a) => a.prazo >= t && a.prazo <= addD(7)),
         conc: S.acts.filter((a) => a.concluida),
       },
-      L = F[S.tab],
+      query = S.activitySearch.trim().toLocaleLowerCase('pt-BR'),
+      L = F[S.tab].filter((a) => [a.titulo, a.projeto, a.descricao].some(
+        (value) => (value || '').toLocaleLowerCase('pt-BR').includes(query),
+      )),
       VB = [
+        ['notes', 'grid', 'Cartões'],
         ['tab', 'list', 'Tabela'],
         ['kan', 'cols', 'Kanban'],
         ['cal', 'cal', 'Calendário'],
@@ -1231,13 +1286,16 @@ const V = {
         ['semana', 'Esta semana'],
         ['conc', 'Concluídas'],
       ];
-    const bt = `<div class='seg'>${VB.map((x) => `<button class='${S.vw == x[0] ? 'on' : ''}' data-a='vw' data-v='${x[0]}' title='${x[2]}'>${ic(x[1])}</button>`).join('')}</div><button class='btn' data-a='nf'>${ic('plus', 16)}<span class='hm'>Nova Atividade</span></button>`;
-    const fm2 = S.nf
-      ? `<form class='f' data-f='atv'><input name='titulo' placeholder='Nova atividade...' required><input name='projeto' placeholder='Projeto'><input type='date' name='prazo' title='Prazo (opcional se repetir)'><select name='prioridade' title='Prioridade'>${PR.map((p) => `<option value='${p[0]}' ${p[0] === 'normal' ? 'selected' : ''}>${p[1]}</option>`).join('')}</select><select name='status'><option value='aberto'>Aberto</option><option value='parado'>Parado</option></select><select name='rec' title='Repetir'>${RC.map((r) => `<option value='${r[0]}'>${r[0] ? '↻ ' : ''}${r[1]}</option>`).join('')}</select><button class='btn'>Salvar</button></form>`
-      : '';
+    const bt = S.vw === 'cal' ? '' : `<button class='btn' data-a='nf'>${ic('plus', 16)}Nova atividade</button>`;
+    const tools = `<div class='activity-tools'>
+      <div class='seg activity-views' aria-label='Visualizações de atividades'>${VB.map(([key, icon, label]) => `<button class='${S.vw === key ? 'on' : ''}' aria-pressed='${S.vw === key}' data-a='vw' data-v='${key}' title='${label}'>${ic(icon, 16)}<span>${label}</span></button>`).join('')}</div>
+      <label class='activity-search'>${ic('search', 16)}<input inputmode='search' id='activity-search' aria-label='Buscar atividades' placeholder='Buscar atividades' value='${esc(S.activitySearch)}'></label>
+    </div>`;
     const tabs = `<div class='tabs'>${TB.map((x) => `<button class='tb ${S.tab == x[0] ? 'on' : ''}' data-a='tab' data-v='${x[0]}'>${x[1]} (${F[x[0]].length})</button>`).join('')}</div>`;
     let b;
-    if (S.vw === 'tab')
+    if (S.vw === 'notes')
+      b = L.length ? `<div class='activity-notes'>${L.map((a) => activityCard(a)).join('')}</div>` : none('Nenhuma atividade encontrada.');
+    else if (S.vw === 'tab')
       b = ST.map((s, i) => {
         const r = L.filter((a) => a.status === s);
         return disclosure('section-activities-' + s, STL[i], GC[i], r.length, list(r, arow, 'Nenhuma atividade.'));
@@ -1245,11 +1303,11 @@ const V = {
     else if (S.vw === 'kan')
       b = `<div class='kan'>${ST.map((s, i) => {
         const r = L.filter((a) => a.status === s);
-        return `<div class='kc' data-s='${s}'><h3><span class='dot' style='background:${GC[i]}'></span>${STL[i]} <span class='mut'>(${r.length})</span></h3>${r.map((a) => kcard(a, i)).join('') || none('Arraste um cartão para cá')}</div>`;
+        return `<section class='kc' data-s='${s}'><header class='kanban-lane-head'><h3><span class='dot' style='background:${GC[i]}'></span>${STL[i]} <span class='kanban-count'>${r.length}</span></h3><button class='x' data-a='nf' data-status='${s}' title='Nova atividade em ${STL[i]}'>${ic('plus', 16)}</button></header>${r.map((a) => activityCard(a, i)).join('') || none('Nenhuma atividade.')}</section>`;
       }).join('')}</div>`;
-    else if (S.vw === 'cal') b = cal(L);
+    else if (S.vw === 'cal') b = calendarPage('work', L);
     else b = gan(L);
-    return head('Atividades', S.acts.length + ' atividades', bt) + fm2 + tabs + b;
+    return head('Atividades', S.acts.length + ' atividades', bt) + tools + tabs + b;
   },
   contas() {
     const t = today(),
@@ -1371,8 +1429,10 @@ const V = {
 const authV = () =>
   `<form class='au' data-f='auth'><div class='logo'><em>${ic('tick', 18)}</em>Athos</div><input name='email' type='email' placeholder='E-mail' required><input name='senha' type='password' placeholder='Senha (mín. 6)' minlength='6' required><button class='btn' value='in'>Entrar</button><button class='btn g' value='up'>Criar conta</button></form>`;
 let calculator;
+let activityOrigin;
 function render() {
   const app = $('#app');
+  const kanbanScroll = $('.kan')?.scrollLeft;
   const openFilter = closeDateFilter();
   const openSections = new Set(Array.from(
     app.querySelectorAll('details[data-disclosure][open]'),
@@ -1386,7 +1446,7 @@ function render() {
     mi0 = $('.mc input'),
     mv = mi0 ? mi0.value : '';
   app.innerHTML = S.user
-    ? `<div class='shell'><aside><div class='logo'><em>${ic('tick', 18)}</em>Athos</div>${nav()}</aside><main>${V[S.view]()}</main></div><nav class='bot'>${bnav()}</nav>${S.det ? drawer() : ''}${S.pd ? pdrawer() : ''}${mchat()}`
+    ? `<div class='shell'><aside><div class='logo'><em>${ic('tick', 18)}</em>Athos</div>${nav()}</aside><main>${V[S.view]()}</main></div><nav class='bot'>${bnav()}</nav>${S.nf ? activityCreate() : S.det ? drawer() : ''}${S.pd ? pdrawer() : ''}${mchat()}`
     : authV();
   if (S.user && !calculator) {
     calculator = createCalculator(ic, () => {
@@ -1406,7 +1466,16 @@ function render() {
   mountWallet($('[data-wallet]'));
   if (S.view === 'dash') mountTrends(app, previousTrends, (action, id) => H[action === 'moto' ? 'bk' : action](id));
   mountDateFilters(app, ic);
+  if (kanbanScroll && $('.kan')) $('.kan').scrollLeft = kanbanScroll;
   if (openFilter) focusDateFilter(app, openFilter, { preventScroll: true })?.click();
+  const sheet = $('.activity-sheet');
+  if (sheet) {
+    sheet.showModal();
+    sheet.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      H.closeActivity();
+    });
+  }
   const n = $('.dr');
   if (n) {
     n.scrollTop = S.sb ? n.scrollHeight : st;
@@ -1740,6 +1809,7 @@ const H = {
   },
   go: (i, e) => {
     S.view = e.dataset.v;
+    S.nf = null;
     S.det = null;
     S.pd = null;
     S.fo = null;
@@ -1748,6 +1818,7 @@ const H = {
   },
   bell: () => {
     S.view = 'dia';
+    S.nf = null;
     S.det = null;
     S.pd = null;
     render();
@@ -1796,9 +1867,17 @@ const H = {
   vw: (i, e) => {
     S.vw = e.dataset.v;
     render();
+    $(`[data-a='vw'][data-v='${S.vw}']`)?.focus({ preventScroll: true });
   },
-  nf: () => {
-    S.nf = !S.nf;
+  nf: (i, el) => {
+    activityOrigin = el.dataset.status ? `[data-a='nf'][data-status='${el.dataset.status}']`
+      : el.dataset.date ? '.calendar-actions [data-a="nf"]' : '[data-a="nf"]';
+    S.det = null;
+    S.pd = null;
+    S.nf = {
+      titulo: '', descricao: '', projeto: '', prazo: el.dataset.date || '',
+      prioridade: 'normal', status: el.dataset.status || 'aberto', rec: '',
+    };
     render();
   },
   th: () => {
@@ -1806,19 +1885,19 @@ const H = {
     render();
   },
   op: (i) => {
+    activityOrigin = `[data-a='op'][data-id='${i}']`;
+    S.nf = null;
+    S.pd = null;
     S.det = i;
     S.dt = 'det';
     render();
   },
-  cl: () => {
+  closeActivity: () => {
+    S.nf = null;
     S.det = null;
     render();
-  },
-  ov: (i, e, ev) => {
-    if (ev.target === e) {
-      S.det = null;
-      render();
-    }
+    if (activityOrigin) $(activityOrigin)?.focus({ preventScroll: true });
+    activityOrigin = undefined;
   },
   dt: (i, e) => {
     S.dt = e.dataset.v;
@@ -1836,14 +1915,19 @@ const H = {
     S.dv = e.dataset.v;
     render();
   },
-  dmo: (i, e) => {
-    S.dc = addMK(S.dc, +e.dataset.v);
-    S.dd = null;
+  calendarNav: (scope, el) => {
+    const state = S.calendar[scope];
+    const direction = el.dataset.v;
+    if (direction === 'today') state.date = today();
+    else if (state.view === 'month') state.date = addMK(state.date.slice(0, 7), Number(direction)) + '-01';
+    else state.date = shiftCalendarDate(state.date, Number(direction) * (state.view === 'week' ? 7 : 1));
     render();
+    $(`[data-a='calendarNav'][data-id='${scope}'][data-v='${direction}']`)?.focus({ preventScroll: true });
   },
-  dday: (i, e) => {
-    S.dd = S.dd === e.dataset.v ? null : e.dataset.v;
+  calendarPick: (scope, el) => {
+    S.calendar[scope].date = el.dataset.v;
     render();
+    $(`[data-a='calendarPick'][data-id='${scope}'][data-v='${el.dataset.v}']`)?.focus({ preventScroll: true });
   },
   mt: (i, e) => {
     S.mt = e.dataset.v;
@@ -1940,16 +2024,6 @@ const H = {
       await sb.from('contas_pagar').delete().eq('id', x.conta_id);
     else await syncDB(x.conta_id);
     await load();
-  },
-  mo: (i, e) => {
-    const d = new Date(+S.cur.slice(0, 4), +S.cur.slice(5, 7) - 1 + Number(e.dataset.v), 1);
-    S.cur = d.getFullYear() + '-' + p2(d.getMonth() + 1);
-    S.day = null;
-    render();
-  },
-  day: (i, e) => {
-    S.day = S.day === e.dataset.v ? null : e.dataset.v;
-    render();
   },
   mv: (i, e) => {
     const x = S.acts.find((r) => r.id === i),
@@ -2140,6 +2214,11 @@ addEventListener('resize', () => {
   }, 150);
 });
 const C = {
+  calendarView: (scope, view) => {
+    S.calendar[scope].view = view;
+    render();
+    focusDateFilter($('#app'), 'calendar-view-' + scope, { preventScroll: true });
+  },
   motoCompare: (slot, value) => {
     S.motoCompare[S.motoCompareMode][slot] = value;
     render();
@@ -2218,6 +2297,18 @@ const C = {
         .eq('id', id),
     ),
 };
+document.addEventListener('input', (e) => {
+  const field = e.target;
+  if (field.form?.dataset.f === 'atv' && S.nf) S.nf[field.name] = field.value;
+  if (field.id === 'activity-search') {
+    const caret = field.selectionStart;
+    S.activitySearch = field.value;
+    render();
+    const search = $('#activity-search');
+    search.focus({ preventScroll: true });
+    search.setSelectionRange(caret, caret);
+  }
+});
 document.addEventListener('change', (e) => {
   const el = e.target.closest('[data-c]');
   if (el && C[el.dataset.c]) C[el.dataset.c](el.dataset.id, el.value, el);
@@ -2243,23 +2334,47 @@ document.addEventListener('submit', async (e) => {
     await run(sb.from('notas').insert({ texto: d.texto, origem: S.view }));
   }
   if (k === 'atv') {
-    S.nf = false;
+    const draft = S.nf;
+    if (!draft || draft.saving || !d.titulo.trim()) {
+      if (draft && !draft.saving) toast('Informe o título da atividade.');
+      return;
+    }
     const rc = d.rec || null;
     let pz = d.prazo || null;
     if (rc && !pz) pz = rc === 'mensal' ? today() : nextDate(rc, addD(-1));
-    await run(
-      sb
-        .from('atividades')
-        .insert({
-          titulo: d.titulo,
-          projeto: d.projeto || null,
-          prazo: pz,
-          prioridade: d.prioridade,
-          status: d.status,
-          recorrencia: rc,
-          serie: rc ? uid() : null,
-        }),
-    );
+    draft.saving = true;
+    draft.error = '';
+    f.querySelector('.activity-save-error').hidden = true;
+    const submit = f.querySelector('button:not([type])');
+    submit.disabled = true;
+    submit.textContent = 'Salvando…';
+    const result = await sb.from('atividades').insert({
+      titulo: d.titulo.trim(),
+      descricao: d.descricao.trim() || null,
+      projeto: d.projeto.trim() || null,
+      prazo: pz,
+      prioridade: d.prioridade,
+      status: d.status,
+      concluida: d.status === 'concluido',
+      recorrencia: rc,
+      serie: rc ? uid() : null,
+    });
+    draft.saving = false;
+    if (result.error) {
+      draft.error = result.error.message;
+      if (S.nf === draft) {
+        const current = $('.activity-editor[data-f="atv"]');
+        const button = current.querySelector('button:not([type])');
+        const error = current.querySelector('.activity-save-error');
+        button.disabled = false;
+        button.textContent = 'Salvar atividade';
+        error.textContent = draft.error;
+        error.hidden = false;
+      }
+      return;
+    }
+    if (S.nf === draft) H.closeActivity();
+    await load();
   }
   if (k === 'ced') {
     S.ec = null;
