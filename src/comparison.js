@@ -1,9 +1,14 @@
 const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+const columnAmount = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
 export function comparisonMarkup({
   key, title, subtitle, controls = '', series, rows, selected, format, footer = '',
 }) {
   const values = rows.flatMap((row) => row.values);
+  const valueLength = Math.max(...values.map((value) => columnAmount.format(value).length));
   const min = Math.min(0, ...values);
   const max = Math.max(0, ...values);
   const limit = (value) => {
@@ -26,15 +31,18 @@ export function comparisonMarkup({
     </header>
     <ul class='comparison-legend'>${series.map((item) => `<li class='${tone(item)}'>${item.label}</li>`).join('')}</ul>
     <div class='comparison-chart'>
-      <div class='comparison-axis' aria-hidden='true'>${ticks.map((tick) => `<span style='bottom:${position(tick)}%'>${compact.format(tick)}</span>`).join('')}</div>
+      <div class='comparison-axis' aria-hidden='true'><span class='comparison-unit'>R$</span>${ticks.map((tick) => `<span style='bottom:${position(tick)}%'>${compact.format(tick)}</span>`).join('')}</div>
       <div class='comparison-scroll'>
-        <div class='comparison-groups' style='--comparison-groups:${rows.length}'>
+        <div class='comparison-groups' style='--comparison-groups:${rows.length};--comparison-series-count:${series.length};--comparison-value-length:${valueLength}'>
           <div class='comparison-grid' aria-hidden='true'>${ticks.map((tick) => `<i class='${tick === 0 ? 'comparison-zero' : ''}' style='bottom:${position(tick)}%'></i>`).join('')}</div>
           ${rows.map((row) => `<button type='button' class='comparison-period' data-period='${row.id}' aria-pressed='${row.id === active}'
             title='${row.caption} · ${series.map((item, i) => item.label + ' ' + format(row.values[i])).join(' · ')}'>
             <span class='comparison-plot' aria-hidden='true'>${row.values.map((value, i) => {
               const point = position(value);
-              return `<span class='comparison-series ${tone(series[i])}'><i style='bottom:${Math.min(zero, point)}%;height:${Math.abs(point - zero)}%'></i></span>`;
+              return `<span class='comparison-series ${tone(series[i])}'>
+                <span class='comparison-value' style='--column-top:${Math.max(zero, point)}%'>${columnAmount.format(value)}</span>
+                <i style='bottom:${Math.min(zero, point)}%;height:${Math.abs(point - zero)}%'></i>
+              </span>`;
             }).join('')}</span>
             <span class='comparison-period-label'>${row.label}</span>
           </button>`).join('')}

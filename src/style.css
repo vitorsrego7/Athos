@@ -1103,12 +1103,14 @@ form.f {
 }
 .comparison-chart {
   --comparison-plot-height: 168px;
+  --comparison-label-space: 22px;
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
   margin-top: 16px;
 }
 .comparison-axis {
   position: relative;
+  margin-top: var(--comparison-label-space);
   height: var(--comparison-plot-height);
   color: var(--mut);
   font-size: 11px;
@@ -1120,14 +1122,22 @@ form.f {
   transform: translateY(50%);
   white-space: nowrap;
 }
+.comparison-axis .comparison-unit {
+  top: calc(-1 * var(--comparison-label-space));
+  transform: none;
+}
 .comparison-scroll {
   overflow-x: auto;
+  padding-top: var(--comparison-label-space);
 }
 .comparison-groups {
+  --comparison-column-width: max(42px, calc(var(--comparison-value-length) * 1ch + 10px));
+  --comparison-group-width: calc(var(--comparison-series-count) * var(--comparison-column-width));
   position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--comparison-groups), minmax(57px, 1fr));
-  min-width: calc(var(--comparison-groups) * 57px);
+  grid-template-columns: repeat(var(--comparison-groups), minmax(var(--comparison-group-width), 1fr));
+  min-width: calc(var(--comparison-groups) * var(--comparison-group-width));
+  font-size: 11px;
 }
 .comparison-grid {
   position: absolute;
@@ -1175,7 +1185,8 @@ form.f {
   display: flex;
   justify-content: center;
   gap: 3px;
-  width: min(72%, 84px);
+  padding-inline: 4px;
+  width: 100%;
 }
 .comparison-series {
   position: relative;
@@ -1183,9 +1194,21 @@ form.f {
 }
 .comparison-series i {
   position: absolute;
-  inset-inline: 0;
+  inset-inline: 20%;
   border-radius: 3px;
   background: var(--comparison-color);
+}
+.comparison-value {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--column-top) + 3px);
+  transform: translateX(-50%);
+  color: var(--tx);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 .comparison-details {
   min-height: 64px;
