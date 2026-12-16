@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import './style.css';
 import { createCalculator } from './calculator.js';
+import { comparisonMarkup } from './comparison.js';
 import { kpiTrend } from './kpi-trend.js';
 import { closeDateFilter, focusDateFilter, mountDateFilters } from './date-filter.js';
 import { mountTrends, trendMarkup } from './trend.js';
@@ -79,6 +80,8 @@ const S = {
   cfg: false,
   mcat: null,
   motoWeek: null,
+  motoCompareMode: 'month',
+  motoCompare: { month: {}, week: {} },
   acts: [],
   contas: [],
   gastos: [],
@@ -894,15 +897,22 @@ function dash() {
       weeks.set(week, { ...emptyMonth });
     }
     for (const gain of sGn) addWeek(gain.d, gain.done ? 'received' : 'pending', gain.v);
+    const purchasesByMonth = new Map();
+    const addPurchase = (date, amount) => {
+      const month = fm(date);
+      const value = Number(amount);
+      purchasesByMonth.set(month, (purchasesByMonth.get(month) || 0) + value);
+      if (month === sel) addWeek(date, 'expenses', value);
+    };
     // A compra pode aparecer nos gastos e como item de uma fatura. Conte-a pela origem.
     for (const expense of S.gastos) {
-      if (expense.data && fm(expense.data) === sel && isM(expense.categoria)) {
-        addWeek(expense.data, 'expenses', Number(expense.valor));
+      if (expense.data && isM(expense.categoria)) {
+        addPurchase(expense.data, expense.valor);
       }
     }
     for (const item of S.ci) {
-      if (!item.gasto_id && item.data && fm(item.data) === sel && isM(item.categoria)) {
-        addWeek(item.data, 'expenses', Number(item.valor));
+      if (!item.gasto_id && item.data && isM(item.categoria)) {
+        addPurchase(item.data, item.valor);
       }
     }
     const weekRows = [...weeks.keys()].sort().map((week) => {
@@ -943,6 +953,59 @@ function dash() {
       historyEnd: weekRows.filter((row) => row.id <= currentWeek).length - 1,
       footer: peaks ? `<div class='weekly-peaks'>${peaks}</div>` : '',
     });
+    const weeklyComparison = S.motoCompareMode === 'week';
+    const choices = weeklyComparison ? weekRows.map(({ id, caption, values }) => ({
+      id, label: caption, values,
+    })) : [...new Set([...months, ...monthly.keys(), ...purchasesByMonth.keys()])].sort().map((id) => ({
+      id, label: lab(id), values: [valuesFor(id).received, purchasesByMonth.get(id) || 0],
+    }));
+    const preferredIndex = weeklyComparison
+      ? Math.max(1, weekRows.findLastIndex((row) => row.id <= currentWeek))
+      : Math.max(1, choices.findIndex((choice) => choice.id === sel));
+    const [first, second] = ['first', 'second'].map((slot, i) =>
+      choices.find((choice) => choice.id === S.motoCompare[S.motoCompareMode][slot]) ||
+      choices[Math.max(0, preferredIndex - 1 + i)],
+    );
+    const comparisonSelect = (slot, choice, title) =>
+      `<select data-date-filter='moto-compare-${slot}' data-c='motoCompare' data-id='${slot}' title='${title}'>${choices.map(({ id, label }) => `<option value='${id}' ${id === choice.id ? 'selected' : ''}>${label}</option>`).join('')}</select>`;
+    const periodComparison = comparisonMarkup({
+      title: 'Comparativo por período',
+      subtitle: weeklyComparison
+        ? lab(sel) + ' · semanas do mês financeiro · gastos pela data do lançamento'
+        : 'Meses financeiros · gastos pela data do lançamento',
+      controls: `<div class='comparison-controls'>
+        <div class='seg' role='group' aria-label='Tipo de período'>
+          <button type='button' data-a='motoCompareMode' data-v='month' aria-pressed='${!weeklyComparison}' class='${weeklyComparison ? '' : 'on'}'>Meses</button>
+          <button type='button' data-a='motoCompareMode' data-v='week' aria-pressed='${weeklyComparison}' class='${weeklyComparison ? 'on' : ''}'>Semanas</button>
+        </div>
+        ${comparisonSelect('first', first, 'Primeiro período')}
+        ${comparisonSelect('second', second, 'Segundo período')}
+      </div>`,
+      labels: [first.label, second.label],
+      metrics: [
+        { label: 'Ganhos recebidos', values: [first.values[0], second.values[0]] },
+        { label: 'Gastos lançados', values: [first.values[1], second.values[1]] },
+        { label: 'Resultado', values: [first, second].map(({ values }) => values[0] - values[1]) },
+      ],
+      format: brl,
+    });
+    const platforms = { '99': { received: 0, pending: 0 }, Uber: { received: 0, pending: 0 } };
+    for (const gain of sGn) {
+      const is99 = /(?:^|[^\d])99(?!\d)/.test(gain.n);
+      const isUber = /\buber/i.test(gain.n);
+      if (is99 === isUber) continue;
+      platforms[is99 ? '99' : 'Uber'][gain.done ? 'received' : 'pending'] += gain.v;
+    }
+    const platformComparison = comparisonMarkup({
+      title: '99 × Uber',
+      subtitle: lab(sel) + ' · lançamentos identificados pelo nome',
+      labels: Object.keys(platforms),
+      metrics: [
+        { label: 'Recebido', values: Object.values(platforms).map((platform) => platform.received) },
+        { label: 'A receber', values: Object.values(platforms).map((platform) => platform.pending) },
+      ],
+      format: brl,
+    });
     const dg = {};
     sEx.forEach((x) => {
       const n = String(x.n || 'Outros').trim() || 'Outros';
@@ -972,6 +1035,7 @@ function dash() {
         ${card('Resultado', brl(res), col(res), 'wallet', res < 0 ? 'hot' : '', kpiTrend('moto-result', history.map(result), brl), 'dashboard-month')}
         ${card('Acumulado', brl(acc), col(acc), 'bar', '', kpiTrend('moto-accumulated', accumulated, brl))}
       </div>` +
+      `<div class='moto-comparisons'>${periodComparison}${platformComparison}</div>` +
       motoTrend +
       weeklyMotoTrend +
       sec(
@@ -1701,6 +1765,11 @@ const H = {
     S.motoWeek = i;
     render();
   },
+  motoCompareMode: (i, el) => {
+    S.motoCompareMode = el.dataset.v;
+    render();
+    $(`[data-a='motoCompareMode'][data-v='${S.motoCompareMode}']`)?.focus({ preventScroll: true });
+  },
   ntf: () => {
     Notification.requestPermission().then(() => {
       render();
@@ -2058,6 +2127,10 @@ addEventListener('resize', () => {
   }, 150);
 });
 const C = {
+  motoCompare: (slot, value) => {
+    S.motoCompare[S.motoCompareMode][slot] = value;
+    render();
+  },
   f: (id, v, el) => {
     const k = el.dataset.k,
       x = S.acts.find((r) => r.id === id);

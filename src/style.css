@@ -1085,6 +1085,105 @@ form.f {
   margin-top: 13px;
   border-block: 1px solid var(--bd);
 }
+.moto-comparisons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.moto-comparisons > .sec {
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+@media (min-width: 1150px) {
+  .moto-comparisons {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+.comparison-head,
+.comparison-controls {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.comparison-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.comparison-controls {
+  justify-content: flex-start;
+}
+.comparison-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 12px 0;
+  padding: 0;
+  color: var(--mut);
+  list-style: none;
+  font-size: 12px;
+}
+.comparison-tone-0 {
+  --comparison-color: var(--trend-line);
+}
+.comparison-tone-1 {
+  --comparison-color: var(--grn);
+}
+.comparison-legend li::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--comparison-color);
+}
+.comparison-metric + .comparison-metric {
+  margin-top: 10px;
+}
+.comparison-metric h4 {
+  margin: 0 0 3px;
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 600;
+}
+.comparison-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(6.5rem, auto);
+  align-items: center;
+  gap: 8px;
+  min-height: 23px;
+}
+.comparison-row strong {
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.comparison-track {
+  position: relative;
+  height: 9px;
+  border-radius: 4px;
+  background: var(--hv);
+}
+.comparison-track::before,
+.comparison-track i {
+  position: absolute;
+  inset-block: 0;
+}
+.comparison-track::before {
+  content: '';
+  left: var(--comparison-zero);
+  width: 1px;
+  background: var(--mut);
+}
+.comparison-track i {
+  border-radius: inherit;
+  background: var(--comparison-color);
+}
 .weekly-peaks {
   display: flex;
   flex-wrap: wrap;
