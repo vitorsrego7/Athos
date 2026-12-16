@@ -6,7 +6,7 @@ const percent = new Intl.NumberFormat('pt-BR', {
   signDisplay: 'exceptZero',
 });
 
-export function kpiTrend(key, values, format) {
+export function kpiTrend(key, values, format, { higherIsWorse = false } = {}) {
   const cents = (value) => Math.round(value * 100);
   const current = cents(values.at(-1));
   const previous = cents(values.at(-2));
@@ -15,7 +15,7 @@ export function kpiTrend(key, values, format) {
     change === null ? null : (Math.sign(change) * Math.round(Math.abs(change) * 1000)) / 1000;
   const direction = variation > 0 ? '↑' : variation < 0 ? '↓' : '→';
   const comparison = variation === null ? 'Sem base' : percent.format(variation);
-  const period = 'vs. mês anterior';
+  const tone = !variation ? 'neutral' : variation > 0 !== higherIsWorse ? 'gain' : 'loss';
   const low = Math.min(...values);
   const high = Math.max(...values);
   const minX = 3;
@@ -27,18 +27,18 @@ export function kpiTrend(key, values, format) {
       high === low ? 24 : 36 - ((value - low) / (high - low)) * 29,
     ]),
   );
-  return `<div class='kpi-performance'>
-    <div class='kpi-comparison'>
-      <strong title='${variation === null ? 'O mês financeiro anterior tem valor zero' : 'Variação em relação ao mês financeiro anterior'}'>${variation === null ? '' : `<span aria-hidden='true'>${direction}</span> `}${comparison}</strong>
-      <span>${period}</span>
-    </div>
-    <svg class='kpi-spark' viewBox='0 0 200 46' preserveAspectRatio='none' role='img' aria-label='Últimos seis meses financeiros: ${values.map(format).join(' · ')}'>
+  return {
+    change: `<div class='kpi-comparison'>
+      <strong class='kpi-change' data-tone='${tone}' title='${variation === null ? 'O mês financeiro anterior tem valor zero' : 'Variação em relação ao mês financeiro anterior'}'>${variation === null ? '' : `<span aria-hidden='true'>${direction}</span> `}${comparison}</strong>
+      <span>vs. mês anterior</span>
+    </div>`,
+    chart: `<svg class='kpi-spark' viewBox='0 0 200 46' preserveAspectRatio='none' role='img' aria-label='Últimos seis meses financeiros: ${values.map(format).join(' · ')}'>
       <defs><linearGradient id='kpi-fill-${key}' x1='0' y1='0' x2='0' y2='1'>
-        <stop offset='0' stop-color='var(--kpi-tone)' stop-opacity='.3'/>
-        <stop offset='1' stop-color='var(--kpi-tone)' stop-opacity='0'/>
+        <stop offset='0' stop-color='var(--kpi-ink)' stop-opacity='.17'/>
+        <stop offset='1' stop-color='var(--kpi-ink)' stop-opacity='0'/>
       </linearGradient></defs>
       <path d='${curve} L${maxX} ${bottom} H${minX} Z' fill='url(#kpi-fill-${key})'/>
       <path class='kpi-curve' d='${curve}'/>
-    </svg>
-  </div>`;
+    </svg>`,
+  };
 }

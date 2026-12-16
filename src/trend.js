@@ -116,7 +116,7 @@ export function trendMarkup({
           <clipPath id='${id}-reveal'><rect class='trend-reveal' width='${width}' height='${height}'/></clipPath>
           <clipPath id='${id}-history'><rect width='${projectionX}' height='${height}'/></clipPath>
           <clipPath id='${id}-future'><rect x='${projectionX}' width='${width - projectionX}' height='${height}'/></clipPath>
-          ${series.map(({ tone }, i) => `<linearGradient id='${id}-fill-${i}' data-tone='${tone}' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='var(--series-color)' stop-opacity='.42'/><stop offset='1' stop-color='var(--series-color)' stop-opacity='.12'/></linearGradient>`).join('')}
+          ${series.map(({ tone }, i) => `<linearGradient id='${id}-fill-${i}' data-tone='${tone}' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='var(--series-color)' stop-opacity='.25'/><stop offset='1' stop-color='var(--series-color)' stop-opacity='.05'/></linearGradient>`).join('')}
         </defs>
         ${grid}
         ${todayIndex >= 0 ? `<path class='trend-today' d='M${x(todayIndex)} ${top}V${bottom}'/>` : ''}

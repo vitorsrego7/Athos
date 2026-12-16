@@ -1,9 +1,9 @@
 :root {
   color-scheme: dark;
-  --bg: #0b0d10;
-  --sb: #0e1015;
-  --card: #14171d;
-  --bd: #222630;
+  --bg: #111318;
+  --sb: #14161c;
+  --card: #191c23;
+  --bd: #30343d;
   --tx: #f4f6f9;
   --mut: #9ca3af;
   --pri: #2563eb;
@@ -14,22 +14,22 @@
   --grn: #10b981;
   --amb: #f97316;
   --pur: #38bdf8;
-  --hv: #191d24;
-  --surface-top: #1e222b70;
-  --shadow: 0 4px 16px #00000073;
+  --hv: #242831;
+  --shadow: 0 1px 2px #00000030;
   --float-shadow: 0 12px 30px -5px #000000a6;
   --nav-active: #2563eb26;
   --focus-halo: #2563eb40;
   --accent-gradient: linear-gradient(135deg, #3b82f6, #1d4ed8);
-  --accent-shadow: 0 4px 12px #2563eb59;
+  --accent-shadow: 0 2px 6px #0a173d4d;
+  --kpi-ink: #96b6ef;
   --trend-line: #3b82f6;
 }
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #f4f6f9;
-  --sb: #ffffff;
+  --bg: #f7f8fa;
+  --sb: #f8f9fb;
   --card: #ffffff;
-  --bd: #e5e7eb;
+  --bd: #dfe4eb;
   --tx: #0b0d10;
   --mut: #4b5563;
   --pt: #1d4ed8;
@@ -39,12 +39,12 @@
   --amb: #a3410c;
   --pur: #036985;
   --hv: #f8fafc;
-  --surface-top: #f8fafc99;
-  --shadow: 0 4px 12px #0000000f;
+  --shadow: 0 1px 2px #15273a08;
   --float-shadow: 0 12px 28px -4px #0000001f;
   --nav-active: #2563eb14;
   --focus-halo: #2563eb26;
   --trend-line: #2563eb;
+  --kpi-ink: #385a91;
 }
 * {
   box-sizing: border-box;
@@ -165,9 +165,8 @@ aside {
   color: var(--tx);
 }
 .ni.on {
-  background: var(--pri);
-  color: var(--on);
-  box-shadow: var(--accent-shadow);
+  background: var(--nav-active);
+  color: var(--pt);
   font-weight: 650;
 }
 main {
@@ -210,6 +209,24 @@ main {
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
+}
+.top-tools {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--bd);
+  border-radius: 9px;
+  background: var(--card);
+}
+.top-tools .ib {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 7px;
+}
+.top-tools .bd {
+  top: -2px;
+  right: -2px;
 }
 .ib {
   position: relative;
@@ -284,24 +301,22 @@ main {
 .cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 13px;
+  margin-bottom: 16px;
 }
 .c {
   min-width: 0;
-  background: linear-gradient(150deg, var(--surface-top), transparent 72%), var(--card);
+  background: var(--card);
   border: 1px solid var(--bd);
-  border-radius: 16px;
-  padding: 13px 14px;
+  border-radius: 12px;
+  padding: 14px;
   box-shadow: var(--shadow);
 }
 .c.hot {
-  border-color: var(--red);
-  box-shadow: 0 0 0 1px var(--red);
+  border-color: color-mix(in srgb, var(--red) 42%, var(--bd));
 }
 .c.warm {
-  border-color: var(--amb);
-  box-shadow: 0 0 0 1px var(--amb);
+  border-color: color-mix(in srgb, var(--amb) 42%, var(--bd));
 }
 .ch2 {
   display: flex;
@@ -317,8 +332,9 @@ main {
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 9px;
-  background: color-mix(in srgb, currentColor 13%, transparent);
+  border-radius: 50%;
+  background: var(--hv);
+  color: var(--mut);
 }
 .c b {
   display: block;
@@ -334,45 +350,69 @@ main {
   font-size: 11px;
   margin-top: 2px;
 }
-.c-performance {
-  display: flex;
-  flex-direction: column;
-  background:
-    radial-gradient(ellipse at 100% 110%, color-mix(in srgb, var(--kpi-tone) 13%, transparent), transparent 67%),
-    linear-gradient(150deg, var(--surface-top), transparent 72%),
-    var(--card);
+.kpi-card .ch2 {
+  justify-content: flex-start;
+  gap: 8px;
 }
-.kpi-performance {
-  margin-top: auto;
-  padding-top: 8px;
+.kpi-card .kpi-value {
+  grid-area: value;
+  margin: 0;
+  color: var(--tx);
+  line-height: 1.15;
+  font-size: clamp(18px, 1.75vw, 25px);
+}
+.kpi-card:is(.hot, .warm) .ch2 em {
+  color: var(--kpi-tone);
+}
+.kpi-readout {
+  display: grid;
+  grid-template-areas: 'value';
+  gap: 5px 9px;
+  margin-top: 10px;
+}
+.c-performance .kpi-readout {
+  grid-template-columns: minmax(0, 1fr) minmax(42px, 29%);
+  grid-template-areas: 'value spark' 'change spark';
+  align-items: end;
 }
 .kpi-comparison {
+  grid-area: change;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 6px;
+  gap: 3px 6px;
   font-size: 10px;
   color: var(--mut);
 }
-.kpi-comparison > strong {
-  color: var(--kpi-tone);
-  font-size: 12px;
+.kpi-change {
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: var(--mut);
+  background: var(--hv);
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+.kpi-change[data-tone='gain'] {
+  color: var(--grn);
+  background: color-mix(in srgb, var(--grn) 11%, var(--card));
+}
+.kpi-change[data-tone='loss'] {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 11%, var(--card));
+}
 .kpi-spark {
+  grid-area: spark;
   display: block;
   width: 100%;
-  height: 44px;
-  margin-top: 3px;
+  height: 35px;
   overflow: visible;
 }
 .kpi-curve {
   fill: none;
-  stroke: var(--kpi-tone);
+  stroke: var(--kpi-ink);
   stroke-linecap: round;
-  stroke-width: 1.75;
+  stroke-width: 1.35;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 1px 2px color-mix(in srgb, var(--kpi-tone) 35%, transparent));
 }
 .kpi-filter {
   display: grid;
@@ -384,12 +424,30 @@ main {
   padding: 0;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: var(--nav-active);
-  color: var(--pt);
+  background: transparent;
+  color: var(--mut);
   cursor: pointer;
 }
 .kpi-filter:hover {
-  border-color: var(--pri);
+  background: var(--hv);
+  color: var(--pt);
+}
+@media (max-width: 560px) {
+  .c-performance .kpi-readout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'value' 'change' 'spark';
+  }
+  .kpi-spark {
+    height: 26px;
+  }
+  .kpi-card .ch2 {
+    gap: 5px;
+  }
+  .kpi-card .ch2 em,
+  .kpi-card .kpi-filter {
+    width: 25px;
+    height: 25px;
+  }
 }
 .fb {
   display: grid;
@@ -412,7 +470,7 @@ main {
 .sec {
   background: var(--card);
   border: 1px solid var(--bd);
-  border-radius: 16px;
+  border-radius: 12px;
   padding: 14px;
   margin-bottom: 12px;
 }
@@ -1035,7 +1093,7 @@ form.f {
 .trend {
   min-width: 0;
   padding: 19px;
-  background: linear-gradient(155deg, var(--surface-top), transparent 64%), var(--card);
+  background: var(--card);
   box-shadow: var(--shadow);
 }
 .dashboard-grid .wallet .wallet-body {

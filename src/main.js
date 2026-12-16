@@ -335,12 +335,23 @@ function alerts() {
 }
 const head = (t, s, x) => {
   const n = alerts().filter((a) => a.lv !== 'blue').length;
-  return `<div class='top'><div><h1>${t}</h1><div class='sub'>${s}</div></div><div class='acts'>${x || ''}<button class='ib' data-a='bell' title='Central de notificações'>${ic('bell')}${n ? `<span class='bd'>${n}</span>` : ''}</button><button class='ib' data-a='th' title='Tema claro/escuro'>${ic(dk() ? 'sun' : 'moon')}</button><button class='ib' data-a='out' title='Sair'>${ic('out')}</button></div></div>`;
+  return `<div class='top'><div><h1>${t}</h1><div class='sub'>${s}</div></div><div class='acts'>${x || ''}<div class='top-tools' role='group' aria-label='Ações da conta'><button class='ib' data-a='bell' title='Central de notificações'>${ic('bell')}${n ? `<span class='bd'>${n}</span>` : ''}</button><button class='ib' data-a='th' title='Tema claro/escuro'>${ic(dk() ? 'sun' : 'moon')}</button><button class='ib' data-a='out' title='Sair'>${ic('out')}</button></div></div></div>`;
 };
 const filterButton = (target) =>
   `<button type='button' class='kpi-filter' data-a='kfilter' data-v='${target}' title='${target.startsWith('section-') ? 'Ver atividades do período' : 'Filtrar período'}'>${ic('filter', 16)}</button>`;
-const card = (l, v, c, i, h, performance, filter) =>
-  `<div class='c ${h || ''}${performance ? ' c-performance' : ''}'${performance ? ` style='--kpi-tone:${c}'` : ''}><div class='ch2'><span>${l}</span>${filter ? filterButton(filter) : `<em style='color:${c}'>${ic(i, 18)}</em>`}</div><b style='color:${c}'>${v}</b>${performance || ''}</div>`;
+const card = (label, value, color, icon, status, performance, filter) =>
+  `<div class='c kpi-card ${status || ''}${performance ? ' c-performance' : ''}' style='--kpi-tone:${color}'>
+    <div class='ch2'>
+      <em aria-hidden='true'>${ic(icon, 15)}</em>
+      <span>${label}</span>
+      ${filter ? filterButton(filter) : ''}
+    </div>
+    <div class='kpi-readout'>
+      <b class='kpi-value'>${value}</b>
+      ${performance?.change || ''}
+      ${performance?.chart || ''}
+    </div>
+  </div>`;
 const sec = (t, c, n, b, filter) =>
   `<div class='sec'><h3><span class='dot' style='background:${c}'></span>${t} <span class='mut'>(${n})</span>${filter ? filterButton(filter) : ''}</h3>${b}</div>`;
 const disclosure = (key, title, color, count, body, total = '') =>
@@ -703,7 +714,9 @@ function saldo(mk) {
     historyEnd: tIn < 0 && t < days[0] ? -1 : ti,
     footer: `<div class='trend-flow'><div class='fb'><span>Entradas previstas</span><div class='tr'><i style='width:${(ent / maxFlow) * 100}%;background:var(--grn)'></i></div><b>${brl(ent)}</b></div><div class='fb'><span>Saídas previstas</span><div class='tr'><i style='width:${(sai / maxFlow) * 100}%;background:var(--red)'></i></div><b>${brl(sai)}</b></div></div>`,
   });
-  const performance = (metric) => kpiTrend('balance-' + metric, history.map((month) => month[metric]), brl);
+  const performance = (metric) => kpiTrend('balance-' + metric, history.map((month) => month[metric]), brl, {
+    higherIsWorse: metric === 'sP',
+  });
   const cards = `<div class='cards'>
     ${card('A receber', brl(eP), 'var(--grn)', 'down', '', performance('eP'), 'dashboard-month')}
     ${card('A pagar (previsto)', brl(sP), 'var(--amb)', 'receipt', '', performance('sP'), 'dashboard-month')}
@@ -1031,7 +1044,7 @@ function dash() {
       head('Resultado da Moto', 'Ganhos (99 e Uber) × gastos da categoria Moto', tabs + msel) +
       `<div class='cards'>
         ${card('Ganhos · ' + lab(sel), brl(sGR), 'var(--grn)', 'down', '', kpiTrend('moto-received', history.map((month) => month.received), brl), 'dashboard-month')}
-        ${card('Gastos da moto', brl(sET), 'var(--red)', 'receipt', '', kpiTrend('moto-expenses', history.map((month) => month.expenses), brl), 'dashboard-month')}
+        ${card('Gastos da moto', brl(sET), 'var(--red)', 'receipt', '', kpiTrend('moto-expenses', history.map((month) => month.expenses), brl, { higherIsWorse: true }), 'dashboard-month')}
         ${card('Resultado', brl(res), col(res), 'wallet', res < 0 ? 'hot' : '', kpiTrend('moto-result', history.map(result), brl), 'dashboard-month')}
         ${card('Acumulado', brl(acc), col(acc), 'bar', '', kpiTrend('moto-accumulated', accumulated, brl))}
       </div>` +
