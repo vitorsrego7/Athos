@@ -785,14 +785,15 @@ function pie(cs, PAL, sk, act, nm) {
   const arcs = cs
       .map((c, i) => {
         const len = (c[1] / tc) * CC,
+          s = sk === c[0],
           o = off;
         off += len;
-        return `<circle class='sl' cx='100' cy='100' r='${R}' fill='none' style='stroke:${PAL[i % PAL.length]}' stroke-width='26' stroke-dasharray='${Math.max(0.5, len - (cs.length > 1 ? 2 : 0))} ${CC}' stroke-dashoffset='${-o}' transform='rotate(-90 100 100)' data-a='${act}' data-id='${esc(c[0])}'><title>${esc(c[0])}: ${brl(c[1])} (${Math.round((c[1] / tc) * 100)}%)</title></circle>`;
+        return `<circle class='sl ${sk && !s ? 'dim' : ''}' cx='100' cy='100' r='${R}' fill='none' style='stroke:${PAL[i % PAL.length]}' stroke-width='${s ? 36 : 26}' stroke-dasharray='${Math.max(0.5, len - (cs.length > 1 ? 2 : 0))} ${CC}' stroke-dashoffset='${-o}' transform='rotate(-90 100 100)' data-a='${act}' data-id='${esc(c[0])}'><title>${esc(c[0])}: ${brl(c[1])} (${Math.round((c[1] / tc) * 100)}%)</title></circle>`;
       })
       .join(''),
     sv = cs.find((c) => c[0] === sk),
     ctr = `<text class='tx b pc' x='100' y='97' text-anchor='middle'>${sv ? esc(sk).slice(0, 14) : 'Total'}</text><text class='tx pc' x='100' y='116' text-anchor='middle'>${brl(sv ? sv[1] : tc)}</text>`;
-  return `<div class='pie'><svg viewBox='0 0 200 200' role='img'>${arcs}${ctr}</svg><div class='pl'>${cs.map((c, i) => `<button class='cb' aria-pressed='${sk === c[0]}' data-a='${act}' data-id='${esc(c[0])}'><span>${esc(c[0])}</span><i style='width:${Math.max(3, (c[1] / mc) * 100)}%;background:${PAL[i % PAL.length]}'></i><b>${brl(c[1])} <span class='mut'>${Math.round((c[1] / tc) * 100)}%</span></b></button>`).join('')}</div></div>`;
+  return `<div class='pie'><svg viewBox='0 0 200 200' role='img'>${arcs}${ctr}</svg><div class='pl'>${cs.map((c, i) => `<button class='cb ${sk === c[0] ? 'on' : ''}' data-a='${act}' data-id='${esc(c[0])}'><span>${esc(c[0])}</span><i style='width:${Math.max(3, (c[1] / mc) * 100)}%;background:${PAL[i % PAL.length]}'></i><b>${brl(c[1])} <span class='mut'>${Math.round((c[1] / tc) * 100)}%</span></b></button>`).join('')}</div></div>`;
 }
 function dash() {
   const mo2 = S.dtab === 'moto',

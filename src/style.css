@@ -975,6 +975,9 @@ form.f {
 .cb:hover {
   background: var(--hv);
 }
+.cb.on {
+  background: var(--nav-active);
+}
 .cb i {
   display: block;
   height: 10px;
@@ -1176,6 +1179,13 @@ form.f {
   color: var(--mut);
   cursor: pointer;
 }
+.comparison-period:hover:not([aria-pressed='true']) {
+  background: color-mix(in srgb, var(--pt) 9%, transparent);
+}
+.comparison-period:hover,
+.comparison-period[aria-pressed='true'] {
+  color: var(--tx);
+}
 .comparison-period:focus-visible {
   outline-offset: -2px;
 }
@@ -1268,9 +1278,17 @@ form.f {
 .trend-read {
   min-width: 0;
   padding: 9px 10px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
 }
 .trend-read + .trend-read {
   border-inline-start: 1px solid var(--bd);
+}
+.trend-read:hover,
+.trend-read[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--series-color) 13%, transparent);
 }
 .trend-read-label {
   display: flex;
@@ -1322,8 +1340,15 @@ form.f {
 }
 .trend-grid,
 .trend-today,
-.trend-trace path {
+.trend-cursor,
+.trend-trace path,
+.trend-marker {
   vector-effect: non-scaling-stroke;
+}
+.trend-grid,
+.trend-today,
+.trend-cursor,
+.trend-trace path {
   fill: none;
 }
 .trend-grid {
@@ -1347,9 +1372,26 @@ form.f {
 .trend-area-future {
   opacity: .55;
 }
+.trend-area-series.is-muted {
+  opacity: .25;
+}
 .trend-trace .trend-future {
   stroke-dasharray: 4 5;
   opacity: .75;
+}
+.trend-cursor {
+  stroke: var(--mut);
+  stroke-dasharray: 2 4;
+  stroke-opacity: .6;
+}
+.trend-marker {
+  fill: var(--card);
+  stroke: var(--series-color);
+  stroke-width: 2;
+}
+.trend-trace.is-muted,
+.trend-marker.is-muted {
+  opacity: .32;
 }
 .trend-reader {
   position: absolute;
@@ -1415,6 +1457,15 @@ form.f {
 }
 .sl {
   cursor: pointer;
+  transition:
+    stroke-width 0.15s,
+    opacity 0.15s;
+}
+.sl.dim {
+  opacity: 0.35;
+}
+.sl:hover {
+  opacity: 1;
 }
 .ov {
   position: fixed;
