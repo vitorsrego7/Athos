@@ -38,8 +38,8 @@ export function kpiTrend(key, values, format) {
     chart: `<svg class='kpi-spark' data-tone='${tone}' viewBox='0 0 200 46' preserveAspectRatio='none' role='img' aria-label='Últimos seis meses financeiros: ${values.map(format).join(' · ')}'>
       <defs>
         <linearGradient class='chart-gradient' id='kpi-fill-${key}' x1='0' y1='0' x2='0' y2='1'>
-          <stop offset='0' stop-opacity='.25'/>
-          <stop offset='1' stop-opacity='.02'/>
+          <stop offset='0' stop-opacity='.32'/>
+          <stop offset='1' stop-opacity='.04'/>
         </linearGradient>
         <linearGradient class='chart-gradient' id='kpi-line-${key}' gradientUnits='userSpaceOnUse' x1='0' y1='0' x2='0' y2='${bottom}'>
           <stop offset='0'/>

@@ -118,8 +118,8 @@ export function trendMarkup({
           <clipPath id='${id}-future'><rect x='${projectionX}' width='${width - projectionX}' height='${height}'/></clipPath>
           ${series.map(({ tone }, i) => `
             <linearGradient class='chart-gradient' id='${id}-fill-${i}' data-tone='${tone}' x1='0' y1='0' x2='0' y2='1'>
-              <stop offset='0' stop-opacity='.34'/>
-              <stop offset='1' stop-opacity='.08'/>
+              <stop offset='0' stop-opacity='.42'/>
+              <stop offset='1' stop-opacity='.11'/>
             </linearGradient>
             <linearGradient class='chart-gradient' id='${id}-line-${i}' data-tone='${tone}' gradientUnits='userSpaceOnUse' x1='0' y1='${top}' x2='0' y2='${bottom}'>
               <stop offset='0'/>

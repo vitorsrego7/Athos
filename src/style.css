@@ -25,8 +25,8 @@
   --accent-gradient: linear-gradient(135deg, var(--accent-bright), var(--accent-deep));
   --accent-shadow: 0 4px 12px #2563eb59;
   --trend-line: var(--accent-bright);
-  --chart-lightness: 30%;
-  --chart-depth: 30%;
+  --chart-lightness: 22%;
+  --chart-depth: 16%;
   --overlay: #0009;
   --field: var(--bg);
   --panel-radius: 12px;
@@ -53,16 +53,25 @@
   --nav-active: #2563eb14;
   --focus-halo: #2563eb26;
   --trend-line: var(--pri);
-  --chart-lightness: 16%;
-  --chart-depth: 25%;
+  --chart-lightness: 11%;
+  --chart-depth: 14%;
   --overlay: #0b0d1066;
 }
 .chart-gradient,
 .comparison-series,
 .cb,
 .trend-flow .tr i {
-  --chart-light: color-mix(in oklab, var(--chart-color), var(--on) var(--chart-lightness));
-  --chart-dark: color-mix(in oklab, var(--chart-color), black var(--chart-depth));
+  --chart-vivid: var(--chart-color);
+  --chart-light: color-mix(in oklab, var(--chart-vivid), var(--on) var(--chart-lightness));
+  --chart-dark: color-mix(in oklab, var(--chart-vivid), black var(--chart-depth));
+}
+@supports (color: oklch(from red l calc(c * 1.22) h)) {
+  .chart-gradient,
+  .comparison-series,
+  .cb,
+  .trend-flow .tr i {
+    --chart-vivid: oklch(from var(--chart-color) l calc(c * 1.22) h);
+  }
 }
 .chart-gradient stop:first-child {
   stop-color: var(--chart-light);
