@@ -7,10 +7,13 @@
   --tx: #f4f6f9;
   --mut: #9ca3af;
   --pri: #2563eb;
+  --accent-bright: #3b82f6;
+  --accent-deep: #1d4ed8;
   --pt: #78a9ff;
   --on: #ffffff;
   --on-success: #0b0d10;
   --red: #f87171;
+  --danger-fill: #b91c1c;
   --grn: #10b981;
   --amb: #f97316;
   --pur: #38bdf8;
@@ -19,9 +22,14 @@
   --float-shadow: 0 12px 30px -5px #000000a6;
   --nav-active: #2563eb26;
   --focus-halo: #2563eb40;
-  --accent-gradient: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  --accent-gradient: linear-gradient(135deg, var(--accent-bright), var(--accent-deep));
   --accent-shadow: 0 4px 12px #2563eb59;
-  --trend-line: #3b82f6;
+  --trend-line: var(--accent-bright);
+  --overlay: #0009;
+  --field: var(--bg);
+  --panel-radius: 12px;
+  --panel-padding: 16px;
+  --control-radius: 9px;
 }
 [data-theme='light'] {
   color-scheme: light;
@@ -31,8 +39,8 @@
   --bd: #e5e7eb;
   --tx: #0b0d10;
   --mut: #4b5563;
-  --pt: #1d4ed8;
-  --red: #b91c1c;
+  --pt: var(--accent-deep);
+  --red: var(--danger-fill);
   --grn: #047857;
   --on-success: #ffffff;
   --amb: #a3410c;
@@ -42,7 +50,8 @@
   --float-shadow: 0 12px 28px -4px #0000001f;
   --nav-active: #2563eb14;
   --focus-halo: #2563eb26;
-  --trend-line: #2563eb;
+  --trend-line: var(--pri);
+  --overlay: #0b0d1066;
 }
 * {
   box-sizing: border-box;
@@ -195,7 +204,7 @@ main {
 .top select {
   background: var(--card);
   border: 1px solid var(--bd);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   padding: 8px 10px;
 }
 .sub {
@@ -213,7 +222,7 @@ main {
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--bd);
-  border-radius: 9px;
+  border-radius: var(--control-radius);
   background: var(--card);
 }
 .top-tools .ib {
@@ -234,7 +243,7 @@ main {
   place-items: center;
   background: var(--card);
   border: 1px solid var(--bd);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   cursor: pointer;
   color: var(--tx);
 }
@@ -248,7 +257,7 @@ main {
   min-width: 18px;
   height: 18px;
   border-radius: 9px;
-  background: #b91c1c;
+  background: var(--danger-fill);
   color: var(--on);
   font-size: 10px;
   font-weight: 700;
@@ -259,7 +268,7 @@ main {
 .seg {
   display: flex;
   border: 1px solid var(--bd);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   padding: 2px;
   background: var(--card);
 }
@@ -286,7 +295,7 @@ main {
   background: var(--pri);
   border: 0;
   color: var(--on);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   padding: 9px 14px;
   cursor: pointer;
   font-weight: 600;
@@ -302,12 +311,16 @@ main {
   gap: 13px;
   margin-bottom: 16px;
 }
-.c {
+.c,
+.sec,
+.entry-form,
+.au,
+.activity-card {
   min-width: 0;
   background: var(--card);
   border: 1px solid var(--bd);
-  border-radius: 12px;
-  padding: 14px;
+  border-radius: var(--panel-radius);
+  padding: var(--panel-padding);
   box-shadow: var(--shadow);
 }
 .c.hot {
@@ -359,7 +372,8 @@ main {
   line-height: 1.15;
   font-size: clamp(18px, 1.75vw, 25px);
 }
-.kpi-card:is(.hot, .warm) .ch2 em {
+.kpi-card .ch2 em {
+  background: color-mix(in srgb, var(--kpi-tone) 11%, var(--card));
   color: var(--kpi-tone);
 }
 .kpi-readout {
@@ -468,10 +482,6 @@ main {
   border-radius: 6px;
 }
 .sec {
-  background: var(--card);
-  border: 1px solid var(--bd);
-  border-radius: 12px;
-  padding: 14px;
   margin-bottom: 12px;
 }
 .sec h3 {
@@ -537,6 +547,7 @@ main {
   rotate: 180deg;
 }
 .disclosure[open] > summary {
+  background: var(--hv);
   border-end-start-radius: 0;
   border-end-end-radius: 0;
 }
@@ -684,13 +695,16 @@ form.f {
   gap: 8px;
   margin-bottom: 14px;
 }
+.entry-form {
+  align-items: center;
+}
 .f input,
 .f select,
 .f textarea,
 .au input {
-  background: var(--card);
+  background: var(--field);
   border: 1px solid var(--bd);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   padding: 9px 10px;
 }
 .f input[name='titulo'],
@@ -714,9 +728,9 @@ form.f {
 }
 .fl input,
 .fl select {
-  background: var(--card);
+  background: var(--field);
   border: 1px solid var(--bd);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   padding: 8px 10px;
 }
 .fl label {
@@ -735,7 +749,7 @@ form.f {
   max-width: 100%;
   padding: 6px 9px;
   border: 1px solid var(--bd);
-  border-radius: 9px;
+  border-radius: var(--control-radius);
   background: var(--card);
   color: var(--tx);
   font-size: 12px;
@@ -769,8 +783,8 @@ form.f {
   scrollbar-color: var(--mut) var(--sb);
   padding: 5px;
   border: 1px solid var(--bd);
-  border-radius: 12px;
-  background: var(--sb);
+  border-radius: var(--panel-radius);
+  background: var(--card);
   color: var(--tx);
   box-shadow: var(--float-shadow);
 }
@@ -800,8 +814,8 @@ form.f {
   max-width: 100%;
   padding: 9px;
   border: 1px solid var(--bd);
-  border-radius: 11px;
-  background: var(--sb);
+  border-radius: var(--control-radius);
+  background: var(--card);
   color: var(--mut);
   font-size: 12px;
 }
@@ -812,15 +826,16 @@ form.f {
   margin-bottom: 12px;
 }
 .tb {
-  background: none;
+  background: var(--card);
   border: 1px solid var(--bd);
   color: var(--mut);
-  border-radius: 999px;
+  border-radius: var(--control-radius);
   padding: 6px 12px;
   cursor: pointer;
 }
 .tb.on {
-  border-color: var(--pt);
+  background: var(--nav-active);
+  border-color: color-mix(in srgb, var(--pt) 35%, var(--bd));
   color: var(--pt);
   font-weight: 600;
 }
@@ -957,9 +972,11 @@ form.f {
   border-radius: 8px;
   text-align: left;
 }
-.cb:hover,
-.cb.on {
+.cb:hover {
   background: var(--hv);
+}
+.cb.on {
+  background: var(--nav-active);
 }
 .cb i {
   display: block;
@@ -994,10 +1011,7 @@ form.f {
 }
 .dashboard-grid .wallet,
 .trend {
-  min-width: 0;
-  padding: 19px;
-  background: var(--card);
-  box-shadow: var(--shadow);
+  padding: var(--panel-padding);
 }
 .dashboard-grid .wallet .wallet-body {
   margin-inline: auto;
@@ -1053,10 +1067,7 @@ form.f {
   margin-bottom: 14px;
 }
 .moto-comparisons > .sec {
-  min-width: 0;
   margin: 0;
-  padding: 16px;
-  box-shadow: var(--shadow);
 }
 .comparison-head,
 .comparison-controls {
@@ -1259,6 +1270,9 @@ form.f {
 .trend [data-tone='red'] {
   --series-color: var(--red);
 }
+.trend [data-tone='amber'] {
+  --series-color: var(--amb);
+}
 .trend-read {
   min-width: 0;
   padding: 9px 10px;
@@ -1454,7 +1468,7 @@ form.f {
 .ov {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
+  background: var(--overlay);
   backdrop-filter: blur(3px);
   z-index: 20;
   display: flex;
@@ -1463,8 +1477,9 @@ form.f {
 .dr {
   width: min(520px, 100%);
   height: 100%;
-  background: var(--sb);
+  background: var(--card);
   border-left: 1px solid var(--bd);
+  box-shadow: var(--float-shadow);
   overflow: auto;
   padding: 16px 16px calc(28px + env(safe-area-inset-bottom, 0px));
 }
@@ -1477,9 +1492,9 @@ form.f {
 .dr select,
 .dr input,
 .dr textarea {
-  background: var(--card);
+  background: var(--field);
   border: 1px solid var(--bd);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   padding: 8px 10px;
 }
 .dr textarea {
@@ -1533,7 +1548,8 @@ form.f {
   place-items: center;
   font-size: 10px;
   font-weight: 700;
-  color: #fff;
+  background: var(--nav-active);
+  color: var(--pt);
   flex: none;
 }
 .chip {
@@ -1588,10 +1604,10 @@ form.f {
   max-height: min(62vh, 520px);
   display: flex;
   flex-direction: column;
-  background: var(--sb);
+  background: var(--card);
   border: 1px solid var(--bd);
-  border-radius: 16px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--float-shadow);
   overflow: hidden;
 }
 .mc .mh {
@@ -1674,9 +1690,9 @@ form.f {
 .mc input {
   flex: 1;
   min-width: 0;
-  background: var(--card);
+  background: var(--field);
   border: 1px solid var(--bd);
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   padding: 9px 10px;
 }
 .bub {

@@ -216,7 +216,7 @@ const ic = (n, s = 18) =>
   `<svg class='i' width='${s}' height='${s}' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>${P[n]}</svg>`;
 const ST = ['parado', 'aberto', 'concluido'],
   STL = ['Parado', 'Aberto', 'Concluído'],
-  GC = ['var(--amb)', 'var(--pur)', 'var(--grn)'];
+  GC = ['var(--amb)', 'var(--pt)', 'var(--grn)'];
 const NAV = [
   ['T', 'TRABALHO'],
   ['dia', 'Meu Dia', 'sun'],
@@ -373,7 +373,7 @@ const ini = (n) =>
     .join('')
     .toUpperCase();
 const av = (n) =>
-  `<span class='av' style='background:hsl(${[...String(n)].reduce((s, c) => s + c.charCodeAt(0), 0) % 360},45%,34%)'>${esc(ini(n))}</span>`;
+  `<span class='av'>${esc(ini(n))}</span>`;
 const cl = (a) => {
   const r = S.chk.filter((c) => c.atividade_id === a.id);
   return (
@@ -552,7 +552,7 @@ function calendarPage(scope, activities) {
   const r = receivables.filter((item) => item.vencimento === date);
   const details = sec('Atividades de ' + fd(date), 'var(--pri)', a.length, list(a, arow, 'Nenhuma atividade neste dia.')) +
     (overview ? sec('Contas a pagar', 'var(--amb)', p.length, list(p, crow, 'Nenhuma conta a pagar neste dia.')) +
-      sec('Contas a receber', 'var(--grn)', r.length, list(r, rrow, 'Nenhum recebimento neste dia.')) : '');
+      sec('Contas a receber', 'var(--pt)', r.length, list(r, rrow, 'Nenhum recebimento neste dia.')) : '');
   return `<section class='sec calendar-board'>
     <header class='calendar-toolbar'>
       <div class='calendar-nav'>
@@ -768,7 +768,7 @@ function saldo(mk) {
   });
   const performance = (metric) => kpiTrend('balance-' + metric, history.map((month) => month[metric]), brl);
   const cards = `<div class='cards'>
-    ${card('A receber', brl(eP), 'var(--grn)', 'down', '', performance('eP'), 'dashboard-month')}
+    ${card('A receber', brl(eP), 'var(--pt)', 'down', '', performance('eP'), 'dashboard-month')}
     ${card('A pagar (previsto)', brl(sP), 'var(--amb)', 'receipt', '', performance('sP'), 'dashboard-month')}
     ${card('Saldo previsto', brl(prev), col(prev), 'wallet', prev < 0 ? 'hot' : '', performance('prev'), 'dashboard-month')}
     ${card('Saldo realizado', brl(real), col(real), 'clock', '', performance('real'), 'dashboard-month')}
@@ -788,12 +788,12 @@ function pie(cs, PAL, sk, act, nm) {
           s = sk === c[0],
           o = off;
         off += len;
-        return `<circle class='sl ${sk && !s ? 'dim' : ''}' cx='100' cy='100' r='${R}' fill='none' stroke='${PAL[i % 8]}' stroke-width='${s ? 36 : 26}' stroke-dasharray='${Math.max(0.5, len - (cs.length > 1 ? 2 : 0))} ${CC}' stroke-dashoffset='${-o}' transform='rotate(-90 100 100)' data-a='${act}' data-id='${esc(c[0])}'><title>${esc(c[0])}: ${brl(c[1])} (${Math.round((c[1] / tc) * 100)}%)</title></circle>`;
+        return `<circle class='sl ${sk && !s ? 'dim' : ''}' cx='100' cy='100' r='${R}' fill='none' style='stroke:${PAL[i % PAL.length]}' stroke-width='${s ? 36 : 26}' stroke-dasharray='${Math.max(0.5, len - (cs.length > 1 ? 2 : 0))} ${CC}' stroke-dashoffset='${-o}' transform='rotate(-90 100 100)' data-a='${act}' data-id='${esc(c[0])}'><title>${esc(c[0])}: ${brl(c[1])} (${Math.round((c[1] / tc) * 100)}%)</title></circle>`;
       })
       .join(''),
     sv = cs.find((c) => c[0] === sk),
     ctr = `<text class='tx b pc' x='100' y='97' text-anchor='middle'>${sv ? esc(sk).slice(0, 14) : 'Total'}</text><text class='tx pc' x='100' y='116' text-anchor='middle'>${brl(sv ? sv[1] : tc)}</text>`;
-  return `<div class='pie'><svg viewBox='0 0 200 200' role='img'>${arcs}${ctr}</svg><div class='pl'>${cs.map((c, i) => `<button class='cb ${sk === c[0] ? 'on' : ''}' data-a='${act}' data-id='${esc(c[0])}'><span>${esc(c[0])}</span><i style='width:${Math.max(3, (c[1] / mc) * 100)}%;background:${PAL[i % 8]}'></i><b>${brl(c[1])} <span class='mut'>${Math.round((c[1] / tc) * 100)}%</span></b></button>`).join('')}</div></div>`;
+  return `<div class='pie'><svg viewBox='0 0 200 200' role='img'>${arcs}${ctr}</svg><div class='pl'>${cs.map((c, i) => `<button class='cb ${sk === c[0] ? 'on' : ''}' data-a='${act}' data-id='${esc(c[0])}'><span>${esc(c[0])}</span><i style='width:${Math.max(3, (c[1] / mc) * 100)}%;background:${PAL[i % PAL.length]}'></i><b>${brl(c[1])} <span class='mut'>${Math.round((c[1] / tc) * 100)}%</span></b></button>`).join('')}</div></div>`;
 }
 function dash() {
   const mo2 = S.dtab === 'moto',
@@ -855,9 +855,10 @@ function dash() {
     sel = m ? S.dm || cur0 : B.includes(S.bk) ? S.bk : B[N - 1],
     selectedPeriod = Math.max(0, B.indexOf(sel)),
     lastActualPeriod = m ? B.filter((k) => k <= cur0).length - 1 : N - 1;
-  const PAL = dk()
-    ? ['#3b82f6', '#10b981', '#8b5cf6', '#38bdf8', '#f97316', '#db2777', '#84cc16', '#818cf8']
-    : ['#2563eb', '#0d9488', '#7c3aed', '#0284c7', '#c2410c', '#db2777', '#4d7c0f', '#4f46e5'];
+  const PAL = [
+    'var(--trend-line)', 'var(--pur)', 'var(--grn)', 'var(--amb)',
+    'var(--pt)', 'var(--red)', 'var(--mut)', 'color-mix(in srgb, var(--trend-line), var(--mut))',
+  ];
   const dashMonth = m ? sel : S.balanceMonth || cur0;
   const months = Array.from({ length: 37 }, (_, i) => addMK(cur0, i - 12));
   if (!months.includes(dashMonth)) months.push(dashMonth);
@@ -1170,7 +1171,7 @@ function dash() {
     series: [
       { label: 'Total', tone: 'blue', projected: true },
       { label: 'Pago', tone: 'green' },
-      { label: 'A pagar', tone: 'red', projected: true },
+      { label: 'A pagar', tone: 'amber', projected: true },
     ],
     rows: B.map((k, i) => ({
       id: k,
@@ -1264,10 +1265,10 @@ const V = {
       central() +
       (S.dv === 'cal'
         ? calendarPage('overview', S.acts)
-        : `<div class='cards'>${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '', '', 'section-day-late')}${card('Para hoje', h.length, 'var(--pt)', 'clock', h.length ? 'warm' : '', '', 'section-day-today')}${card('Esta semana', w.length, 'var(--pur)', 'cal', '', '', 'section-day-week')}${card('Abertas (total)', o.length, 'var(--grn)', 'list')}</div>` +
+        : `<div class='cards'>${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '', '', 'section-day-late')}${card('Para hoje', h.length, 'var(--amb)', 'clock', h.length ? 'warm' : '', '', 'section-day-today')}${card('Esta semana', w.length, 'var(--pt)', 'cal', '', '', 'section-day-week')}${card('Abertas (total)', o.length, 'var(--pt)', 'list')}</div>` +
           disclosure('section-day-late', 'Atrasadas', 'var(--red)', l.length, list(l, arow, 'Nada atrasado. Tudo em dia!')) +
-          disclosure('section-day-today', 'Para hoje', 'var(--pri)', h.length, list(h, arow, 'Nada com prazo para hoje.')) +
-          disclosure('section-day-week', 'Esta semana', 'var(--pur)', w.length, list(w, arow, 'Nada nos próximos 7 dias.')))
+          disclosure('section-day-today', 'Para hoje', 'var(--amb)', h.length, list(h, arow, 'Nada com prazo para hoje.')) +
+          disclosure('section-day-week', 'Esta semana', 'var(--pt)', w.length, list(w, arow, 'Nada nos próximos 7 dias.')))
     );
   },
   atv() {
@@ -1335,9 +1336,9 @@ const V = {
         'Tudo o que você lança em Gastos aparece aqui · marque como paga · seta = itens' + rule(),
       ) +
       fbar('c', S.contas) +
-      `<div class='cards'>${card('A pagar', brl(sum(ab)), 'var(--amb)', 'receipt', '', '', 'month-c')}${card(act ? 'Pago' : 'Pago no período', brl(sum(pg)), 'var(--grn)', 'tick', '', '', 'month-c')}${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '', '', 'month-c')}${card('Total de contas', base.length, 'var(--pur)', 'list', '', '', 'month-c')}</div>` +
+      `<div class='cards'>${card('A pagar', brl(sum(ab)), 'var(--amb)', 'receipt', '', '', 'month-c')}${card(act ? 'Pago' : 'Pago no período', brl(sum(pg)), 'var(--grn)', 'tick', '', '', 'month-c')}${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '', '', 'month-c')}${card('Total de contas', base.length, 'var(--pt)', 'list', '', '', 'month-c')}</div>` +
       disclosure('section-bills-late', 'Atrasadas', 'var(--red)', l.length, list(l, crow, 'Nada atrasado. Tudo em dia!'), brl(sum(l))) +
-      disclosure('section-bills-due', 'A pagar', 'var(--pri)', p.length, list(p, crow, 'Nenhuma conta pendente.'), brl(sum(p))) +
+      disclosure('section-bills-due', 'A pagar', 'var(--amb)', p.length, list(p, crow, 'Nenhuma conta pendente.'), brl(sum(p))) +
       disclosure(
         'section-bills-paid',
         act ? 'Pagas' : 'Pagas no período',
@@ -1360,11 +1361,11 @@ const V = {
       rc = base.filter((r) => r.recebida && (act || fm(r.vencimento) === cmk));
     return (
       head('Contas a receber', 'Toque na data para alterar o dia do recebimento' + rule()) +
-      `<form class='f' data-f='rec'><input name='nome' placeholder='Quem vai pagar / descrição' required><input name='valor' placeholder='Valor da parcela' inputmode='decimal' required><input type='date' name='vencimento' required title='Data prevista da parcela atual'><input name='tipo' list='tp' placeholder='Tipo (ex: Salário)'><datalist id='tp'><option value='Salário'><option value='Freelance'><option value='Reembolso'><option value='Aluguel'><option value='Venda'><option value='Outros'></datalist><input name='observacao' placeholder='Observação: detalhe que tipo de conta é esta'><input class='sm' name='total' type='number' min='1' max='120' placeholder='Nº de parcelas'><input class='sm' name='atual' type='number' min='1' max='120' placeholder='Parcela atual (1)'><button class='btn'>${ic('plus', 16)}Receber</button></form>` +
+      `<form class='f entry-form' data-f='rec'><input name='nome' placeholder='Quem vai pagar / descrição' required><input name='valor' placeholder='Valor da parcela' inputmode='decimal' required><input type='date' name='vencimento' required title='Data prevista da parcela atual'><input name='tipo' list='tp' placeholder='Tipo (ex: Salário)'><datalist id='tp'><option value='Salário'><option value='Freelance'><option value='Reembolso'><option value='Aluguel'><option value='Venda'><option value='Outros'></datalist><input name='observacao' placeholder='Observação: detalhe que tipo de conta é esta'><input class='sm' name='total' type='number' min='1' max='120' placeholder='Nº de parcelas'><input class='sm' name='atual' type='number' min='1' max='120' placeholder='Parcela atual (1)'><button class='btn'>${ic('plus', 16)}Receber</button></form>` +
       fbar('r', S.rec) +
-      `<div class='cards'>${card('A receber', brl(sum(ab)), 'var(--pt)', 'down', '', '', 'month-r')}${card(act ? 'Recebido' : 'Recebido no período', brl(sum(rc)), 'var(--grn)', 'tick', '', '', 'month-r')}${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '', '', 'month-r')}${card('Total de contas', base.length, 'var(--pur)', 'list', '', '', 'month-r')}</div>` +
+      `<div class='cards'>${card('A receber', brl(sum(ab)), 'var(--pt)', 'down', '', '', 'month-r')}${card(act ? 'Recebido' : 'Recebido no período', brl(sum(rc)), 'var(--grn)', 'tick', '', '', 'month-r')}${card('Atrasadas', l.length, 'var(--red)', 'warn', l.length ? 'hot' : '', '', 'month-r')}${card('Total de contas', base.length, 'var(--pt)', 'list', '', '', 'month-r')}</div>` +
       disclosure('section-receipts-late', 'Atrasadas', 'var(--red)', l.length, list(l, rrow, 'Nada atrasado.'), brl(sum(l))) +
-      disclosure('section-receipts-due', 'A receber', 'var(--pri)', p.length, list(p, rrow, 'Nenhuma conta a receber.'), brl(sum(p))) +
+      disclosure('section-receipts-due', 'A receber', 'var(--pt)', p.length, list(p, rrow, 'Nenhuma conta a receber.'), brl(sum(p))) +
       disclosure(
         'section-receipts-paid',
         act ? 'Recebidas' : 'Recebidas no período',
@@ -1380,7 +1381,7 @@ const V = {
       gl = S.gastos.filter((g) => !F.m || g.data.slice(0, 7) === F.m);
     return (
       head('Gastos', 'Lance aqui: tudo aparece em Contas a pagar · com cartão entra na fatura') +
-      `<form class='f' data-f='gasto'><input name='descricao' placeholder='Descrição' required><input name='valor' placeholder='Valor (da parcela)' inputmode='decimal' required><input type='date' name='data' value='${today()}' title='Data da compra / vencimento (da parcela atual)'><input name='categoria' placeholder='Categoria'><select name='cartao' title='Cartão'>${copts('')}</select><input class='sm' name='total' type='number' min='1' max='120' placeholder='Nº de parcelas'><input class='sm' name='atual' type='number' min='1' max='120' placeholder='Parcela atual (1)'><button class='btn'>${ic('plus', 16)}Gasto</button></form>` +
+      `<form class='f entry-form' data-f='gasto'><input name='descricao' placeholder='Descrição' required><input name='valor' placeholder='Valor (da parcela)' inputmode='decimal' required><input type='date' name='data' value='${today()}' title='Data da compra / vencimento (da parcela atual)'><input name='categoria' placeholder='Categoria'><select name='cartao' title='Cartão'>${copts('')}</select><input class='sm' name='total' type='number' min='1' max='120' placeholder='Nº de parcelas'><input class='sm' name='atual' type='number' min='1' max='120' placeholder='Parcela atual (1)'><button class='btn'>${ic('plus', 16)}Gasto</button></form>` +
       disclosure(
         'section-cards',
         'Meus cartões',
@@ -1397,7 +1398,7 @@ const V = {
       disclosure(
         'section-expenses',
         'Lançamentos',
-        'var(--pur)',
+        'var(--pt)',
         gl.length,
         list(gl, grow, 'Nenhum gasto neste período.'),
         brl(sum(gl)),
@@ -1409,7 +1410,7 @@ const V = {
     if (S.mt === 'pj')
       return (
         head('Projetos', 'Checklist e bloco de notas de cada projeto', tb) +
-        `<form class='f' data-f='pj'><input name='nome' placeholder='Nome do projeto' required style='flex:1'><button class='btn'>${ic('plus', 16)}Projeto</button></form>` +
+        `<form class='f entry-form' data-f='pj'><input name='nome' placeholder='Nome do projeto' required style='flex:1'><button class='btn'>${ic('plus', 16)}Projeto</button></form>` +
         (S.pr.length
           ? `<div class='cards' style='grid-template-columns:repeat(auto-fill,minmax(220px,1fr))'>${S.pr
               .map((p) => {
@@ -1429,7 +1430,7 @@ const V = {
         'Anote ideias para o futuro · o balão ao lado acompanha você em todas as telas',
         tb,
       ) +
-      `<form class='f' data-f='nota'><input name='texto' placeholder='Ex: adicionar gráfico de pizza nos gastos...' required><button class='btn'>${ic('plus', 16)}Anotar</button></form>` +
+      `<form class='f entry-form' data-f='nota'><input name='texto' placeholder='Ex: adicionar gráfico de pizza nos gastos...' required><button class='btn'>${ic('plus', 16)}Anotar</button></form>` +
       disclosure('section-ideas-open', 'Para fazer', 'var(--pri)', a.length, list(a, nrow, 'Nenhuma ideia ainda.')) +
       disclosure('section-ideas-done', 'Feitas', 'var(--grn)', b.length, list(b, nrow, 'Nada concluído.'))
     );
@@ -2184,7 +2185,7 @@ document.addEventListener('pointermove', (e) => {
       r.top +
       'px;width:' +
       r.width +
-      'px;opacity:.92;pointer-events:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.45)';
+      'px;opacity:.92;pointer-events:none;z-index:50;box-shadow:var(--float-shadow)';
     document.body.appendChild(g);
     DR.g = g;
     DR.ox = e.clientX - r.left;

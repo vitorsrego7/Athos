@@ -26,7 +26,7 @@
   align-items: center;
   gap: 8px;
   border: 1px solid var(--bd);
-  border-radius: 9px;
+  border-radius: var(--control-radius);
   background: var(--card);
   color: var(--mut);
   padding-inline: 10px;
@@ -83,6 +83,7 @@
 }
 .activity-card {
   background: var(--card);
+  border-radius: var(--panel-radius);
   padding: 13px;
   min-width: 0;
 }
@@ -183,13 +184,13 @@
   margin: auto;
   padding: 0;
   border: 1px solid var(--bd);
-  border-radius: 14px;
+  border-radius: var(--panel-radius);
   background: var(--card);
   color: var(--tx);
   box-shadow: var(--float-shadow);
 }
 .activity-sheet::backdrop {
-  background: #0009;
+  background: var(--overlay);
 }
 .activity-sheet-head,
 .activity-sheet-actions {
@@ -225,7 +226,7 @@
   font-weight: 400;
 }
 .activity-editor :is(input, select, textarea) {
-  background: var(--sb);
+  background: var(--field);
 }
 .activity-fields {
   display: grid;
@@ -320,9 +321,10 @@
   color: var(--mut);
   font-size: 10px;
 }
-.calendar-board [data-tone='work'] { --event-tone: var(--pt); }
+.calendar-board [data-tone='work'] { --event-tone: var(--pur); }
 .calendar-board [data-tone='pay'] { --event-tone: var(--amb); }
-.calendar-board [data-tone='receive'] { --event-tone: var(--grn); }
+.calendar-board [data-tone='receive'] { --event-tone: var(--pt); }
+.calendar-board .is-done { --event-tone: var(--grn); }
 .calendar-board .is-overdue { --event-tone: var(--red); }
 .calendar-event {
   display: block;
